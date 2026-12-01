@@ -73,18 +73,12 @@ namespace Telerik.JustMock.Tests
 
 #if !(COREFX && LITE_EDITION)
         [TestMethod, TestCategory("Lite"), TestCategory("Constructor")]
-#if SILVERLIGHT
-        [Ignore, Description("SL instance constructor mocking not implemented")]
-#endif
         public void ShouldSkipBaseConstructorWhenMocked()
         {
             Assert.NotNull(Mock.Create<Foo>());
         }
 
         [TestMethod, TestCategory("Lite"), TestCategory("Constructor")]
-#if SILVERLIGHT
-        [Ignore, Description("SL instance constructor mocking not implemented")]
-#endif
         public void ShouldSkipBaseConstructorOfAbstractClassWhenMocked()
         {
             Assert.NotNull(Mock.Create<AbstractFoo>());
