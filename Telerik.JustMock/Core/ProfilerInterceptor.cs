@@ -227,7 +227,6 @@ namespace Telerik.JustMock.Core
 #endif
 
                 CreateDelegateFromBridge("GetUninitializedObject", out GetUninitializedObjectImpl);
-                CreateDelegateFromBridge("CreateStrongNameAssemblyName", out CreateStrongNameAssemblyNameImpl);
                 CreateDelegateFromBridge("RunClassConstructor", out runClassConstructor);
                 CreateDelegateFromBridge("CreateInstanceWithArgs", out CreateInstanceWithArgsImpl);
 
@@ -508,11 +507,7 @@ namespace Telerik.JustMock.Core
 
         private static int GetTypeId(Type type)
         {
-#if SILVERLIGHT
-            return GetTypeIdImpl(type.Module.ToString(), type.MetadataToken);
-#else
             return GetTypeIdImpl(type.Module.ModuleVersionId.ToString("B").ToUpperInvariant(), type.MetadataToken);
-#endif
         }
 
         [DebuggerHidden]
@@ -754,13 +749,12 @@ namespace Telerik.JustMock.Core
         public static bool IsBaseConstructorInterceptionAvailable { get; private set; }
         public static bool IsInterceptionEnabled { get; set; }
         public static readonly Func<Type, object> GetUninitializedObjectImpl;
-        public static readonly Func<string, byte[], object> CreateStrongNameAssemblyNameImpl;
         public static readonly Func<Type, object[], object> CreateInstanceWithArgsImpl;
 
         public static bool NewObjInterceptionOnOverwriteEnabled { get; private set; }
 
         private static readonly Type bridge;
-        private static readonly Func<string/*module mvid or name (SL)*/, int /*typedef token*/, int /*id*/> GetTypeIdImpl;
+        private static readonly Func<string/*module mvid*/, int /*typedef token*/, int /*id*/> GetTypeIdImpl;
         private static readonly Dictionary<Type, int> enabledInterceptions = new Dictionary<Type, int>();
         private static readonly byte[] arrangedTypesArray = new byte[100000];
         private static readonly object mutex = new object();

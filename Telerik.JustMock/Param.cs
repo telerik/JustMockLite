@@ -98,7 +98,7 @@ namespace Telerik.JustMock
         /// </summary>
         [EditorBrowsable(EditorBrowsableState.Never)]
         public struct EverythingExcept : IDictionary, IList, IAsyncResult, IFormatProvider, IComparer, IConvertible, IEqualityComparer, IDisposable
-#if !SILVERLIGHT && !PORTABLE
+#if !PORTABLE
 , ICloneable
 #endif
         {
@@ -380,7 +380,7 @@ namespace Telerik.JustMock
             public static implicit operator System.Reflection.ParameterModifier[](EverythingExcept _) { return default(System.Reflection.ParameterModifier[]); }
 #endif
 
-#if !SILVERLIGHT && !PORTABLE
+#if !PORTABLE
             /// <summary> </summary>
             /// <param name="_"></param>
             /// <returns></returns>
