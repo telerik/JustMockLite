@@ -202,7 +202,7 @@ namespace Telerik.JustMock.Tests
         }
 
 
-#if !SILVERLIGHT && !LITE_EDITION
+#if !LITE_EDITION
         public interface ICollectionSource
         {
             IEnumerable<T> GetCollection<T>();
@@ -217,7 +217,7 @@ namespace Telerik.JustMock.Tests
         }
 #endif
 
-#if SILVERLIGHT || PORTABLE
+#if PORTABLE
         public interface ICloneable
         {
             object Clone();

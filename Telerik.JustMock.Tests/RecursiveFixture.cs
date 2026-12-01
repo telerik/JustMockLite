@@ -150,7 +150,6 @@ namespace Telerik.JustMock.Tests
             Mock.Assert(() => foo.Bar.Do(ping));
         }
 
-#if !SILVERLIGHT
 
         [TestMethod, TestCategory("Lite"), TestCategory("Recursive")]
         public void ShouldNotAutoCreateNestedInstanceWhenSetExplictly()
@@ -164,7 +163,6 @@ namespace Telerik.JustMock.Tests
             Assert.Equal(10, foo.Bar.Echo());
         }
 
-#endif
 
         [TestMethod, TestCategory("Lite"), TestCategory("Recursive")]
         public void ShouldMockIEnumerableImplementer()
