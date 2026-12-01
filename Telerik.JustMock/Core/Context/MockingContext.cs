@@ -115,9 +115,7 @@ namespace Telerik.JustMock.Core.Context
 
         public static string GetStackTrace(string indent)
         {
-#if SILVERLIGHT
-            var trace = new System.Diagnostics.StackTrace().ToString();
-#elif PORTABLE
+#if PORTABLE
             var trace = new StackTrace().ToString();
 #else
             var skipCount = new System.Diagnostics.StackTrace().GetFrames().TakeWhile(frame => frame.GetMethod().DeclaringType.Assembly == typeof(DebugView).Assembly).Count();

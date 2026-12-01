@@ -67,7 +67,7 @@ namespace Telerik.JustMock.Core
 
         private static bool GetRegistryValue(bool currentUser, string keyName, string valueName, StringBuilder outValue)
         {
-#if (!SILVERLIGHT && !NETCORE)
+#if !NETCORE
             using (RegistryKey registryKey = currentUser ? Registry.CurrentUser : Registry.LocalMachine)
             {
                 using (var key = registryKey.OpenSubKey(keyName))
@@ -87,7 +87,7 @@ namespace Telerik.JustMock.Core
 
         private static bool SetRegistryValue(bool currentUser, string keyName, string valueName, string value)
         {
-#if (!SILVERLIGHT && !NETCORE)
+#if !NETCORE
             using (RegistryKey registryKey = currentUser ? Registry.CurrentUser : Registry.LocalMachine)
             {
                 using (var key = registryKey.OpenSubKey(keyName, true))

@@ -96,12 +96,7 @@ namespace Telerik.JustMock.Core
                 Type.GetType("System.ContextBoundObject"),
                 Type.GetType("System.ArgIterator"),
 #endif
-#if !SILVERLIGHT
                 Type.GetType("System.__ComObject"),
-#endif
-#if SILVERLIGHT
-                typeof(WeakReference),
-#endif
             };
 
         internal IRecorder Recorder
