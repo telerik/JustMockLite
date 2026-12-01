@@ -41,7 +41,7 @@ namespace Telerik.JustMock.Core
 #endif
         }
 
-#if (DEBUG && !SILVERLIGHT && !NETCORE)
+#if DEBUG && !NETCORE
         internal static void SaveAssembly()
         {
             generator.ProxyBuilder.ModuleScope.SaveAssembly();
@@ -69,11 +69,7 @@ namespace Telerik.JustMock.Core
             }
 
             var interceptor = repository.Interceptor;
-#if (SILVERLIGHT)
-            options.Hook = new ProxyGenerationHook(false, settings.InterceptorFilter);
-#else
             options.Hook = new ProxyGenerationHook(settings.MockConstructorCall, settings.InterceptorFilter);
-#endif
 
             object instance = null;
             Exception proxyFailure = null;
@@ -99,7 +95,7 @@ namespace Telerik.JustMock.Core
             {
                 try
                 {
-#if (SILVERLIGHT || NETCORE)
+#if NETCORE
                     if (settings.Args == null || settings.Args.Length == 0)
                     {
                         ConstructorInfo[] constructors = type.GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
@@ -272,7 +268,7 @@ namespace Telerik.JustMock.Core
             {
                 get
                 {
-#if (SILVERLIGHT || NETCORE)
+#if NETCORE
                     return ProxyConstructorImplementation.SkipConstructor;
 #else
                     return myMockConstructors ? ProxyConstructorImplementation.DoNotCallBase : ProxyConstructorImplementation.SkipConstructor;
