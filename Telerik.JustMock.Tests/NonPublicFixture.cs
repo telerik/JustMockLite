@@ -187,7 +187,6 @@ namespace Telerik.JustMock.Tests
             Assert.Throws<MissingMemberException>(() => Mock.NonPublic.Arrange(foo, "ExecuteProtected"));
         }
 
-#if !SILVERLIGHT
 
         [TestMethod, TestCategory("Lite"), TestCategory("NonPublic")]
         public void ShouldCreateMockFromClassHavingAbstractInternalMethodInBase()
@@ -278,7 +277,6 @@ namespace Telerik.JustMock.Tests
             private StringBuilder builder;
         }
 
-#endif
 
         internal abstract class FooAbstract
         {

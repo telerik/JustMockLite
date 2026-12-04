@@ -278,7 +278,6 @@ namespace Telerik.JustMock.Tests
             target.Assert(x => x.Echo(someValue));
         }
 
-#if !SILVERLIGHT
 
         [TestMethod, TestCategory("Lite"), TestCategory("Fluent")]
         public void ShouldAssertMockingInternalMember()
@@ -292,7 +291,6 @@ namespace Telerik.JustMock.Tests
             Assert.NotNull(siteOptionsEntity.MessageOperationsHelper);
         }
 
-#endif
 
         public class HardCodedSiteOptionsEntity
         {
