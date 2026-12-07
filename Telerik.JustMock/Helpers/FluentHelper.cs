@@ -226,7 +226,7 @@ namespace Telerik.JustMock.Helpers
             ProfilerInterceptor.GuardInternal(() =>
             {
                 var repo = MockingContext.CurrentRepository;
-                var evt = repo.ParseAddHandlerAction(obj, eventExpression);
+                var evt = repo.ParseAddHandlerAction(obj, eventExpression, captureInterfaceEventsAcrossRepositories: true);
                 RaiseEventBehavior.RaiseEventImpl(obj, evt, new object[] { obj, args });
             });
         }
@@ -245,7 +245,7 @@ namespace Telerik.JustMock.Helpers
             ProfilerInterceptor.GuardInternal(() =>
             {
                 var repo = MockingContext.CurrentRepository;
-                var evt = repo.ParseAddHandlerAction(obj, eventExpression);
+                var evt = repo.ParseAddHandlerAction(obj, eventExpression, captureInterfaceEventsAcrossRepositories: true);
                 RaiseEventBehavior.RaiseEventImpl(obj, evt, args);
             });
         }

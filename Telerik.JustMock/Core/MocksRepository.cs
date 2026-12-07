@@ -497,15 +497,18 @@ namespace Telerik.JustMock.Core
             invocation.InArrangeArgMatching = this.sharedContext.InArrangeArgMatching;
             invocation.InAssertSet = this.sharedContext.InAssertSet;
             invocation.InRunClassConstructor = this.sharedContext.RunClassConstructorCount > 0;
-            invocation.Recording = this.Recorder != null;
+            var dispatchRecorder = this.Recorder;
+            invocation.Recording = dispatchRecorder != null;
             invocation.RetainBehaviorDuringRecording = this.sharedContext.DispatchToMethodMocks;
             invocation.Repository = this;
 
             bool methodMockProcessed = false;
             if (invocation.Recording)
             {
-                this.Recorder.Record(invocation);
+                dispatchRecorder.Record(invocation);
             }
+            MockingUtil.RecordExplicitInterfaceEvent(invocation, dispatchRecorder);
+
             if (!invocation.Recording || invocation.RetainBehaviorDuringRecording)
             {
                 methodMockProcessed = DispatchInvocationToMethodMocks(invocation);

@@ -106,7 +106,8 @@ namespace Telerik.JustMock
             ProfilerInterceptor.GuardInternal(() =>
             {
                 object instance;
-                var evt = MockingContext.CurrentRepository.ParseAddHandlerAction(eventExpression, out instance);
+                var evt = MockingContext.CurrentRepository.ParseAddHandlerAction(eventExpression, out instance,
+                    captureInterfaceEventsAcrossRepositories: true);
                 RaiseEventBehavior.RaiseEventImpl(instance, evt, args);
             });
         }

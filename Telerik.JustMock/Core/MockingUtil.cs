@@ -34,6 +34,9 @@ namespace Telerik.JustMock.Core
 {
     internal static partial class MockingUtil
     {
+        [ThreadStatic]
+        private static IRecorder explicitEventRecorder;
+
         public static readonly object[] NoObjects = { };
 
         public const BindingFlags AllMembers = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance;
@@ -60,6 +63,12 @@ namespace Telerik.JustMock.Core
 
         public static EventInfo ParseAddHandlerAction(this MocksRepository repo, Action addHandlerAction, out object instance)
         {
+            return repo.ParseAddHandlerAction(addHandlerAction, out instance, captureInterfaceEventsAcrossRepositories: false);
+        }
+
+        internal static EventInfo ParseAddHandlerAction(this MocksRepository repo, Action addHandlerAction, out object instance,
+            bool captureInterfaceEventsAcrossRepositories)
+        {
             EventInfo theEvent = null;
             object instanceVar = null;
 
@@ -78,7 +87,16 @@ namespace Telerik.JustMock.Core
 
             using (repo.StartRecording(recorder, true))
             {
-                addHandlerAction();
+                var previousRecorder = explicitEventRecorder;
+                explicitEventRecorder = captureInterfaceEventsAcrossRepositories ? recorder : null;
+                try
+                {
+                    addHandlerAction();
+                }
+                finally
+                {
+                    explicitEventRecorder = previousRecorder;
+                }
             }
 
             instance = instanceVar;
@@ -87,9 +105,26 @@ namespace Telerik.JustMock.Core
 
         public static EventInfo ParseAddHandlerAction<TMock>(this MocksRepository repo, TMock mock, Action<TMock> addHandlerAction)
         {
+            return repo.ParseAddHandlerAction(mock, addHandlerAction, captureInterfaceEventsAcrossRepositories: false);
+        }
+
+        internal static EventInfo ParseAddHandlerAction<TMock>(this MocksRepository repo, TMock mock, Action<TMock> addHandlerAction,
+            bool captureInterfaceEventsAcrossRepositories)
+        {
             object instance;
             repo.EnableInterception(typeof(TMock));
-            return repo.ParseAddHandlerAction(() => addHandlerAction(mock), out instance);
+            return repo.ParseAddHandlerAction(() => addHandlerAction(mock), out instance, captureInterfaceEventsAcrossRepositories);
+        }
+
+        internal static void RecordExplicitInterfaceEvent(Invocation invocation, IRecorder dispatchRecorder)
+        {
+            var observer = explicitEventRecorder;
+            if (observer == null || ReferenceEquals(observer, dispatchRecorder) || !(invocation.Instance is IMockMixin))
+                return;
+
+            var method = invocation.Method;
+            if (!method.IsStatic && method.IsSpecialName && method.DeclaringType.IsInterface)
+                observer.Record(invocation);
         }
 
         public static object GetDefaultValue(this Type t)
