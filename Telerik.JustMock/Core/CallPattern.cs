@@ -26,6 +26,7 @@ namespace Telerik.JustMock.Core
     internal class CallPattern
     {
         internal static readonly MethodInfo ObjectEqualsMethod = typeof(object).GetMethod("Equals", BindingFlags.Public | BindingFlags.Instance);
+        private static readonly MethodInfo ObjectGetTypeMethod = typeof(object).GetMethod(nameof(object.GetType), Type.EmptyTypes);
 
         internal static readonly HashSet<MethodBase> uninterceptedMethods = new HashSet<MethodBase>
         {
@@ -101,6 +102,9 @@ namespace Telerik.JustMock.Core
                   && !value.IsInheritable())
                 throw new MockException("Cannot mock a method that is implemented internally by the CLR.");
 #endif
+
+            if (value.DeclaringType == typeof(object) && value.MethodHandle.Equals(ObjectGetTypeMethod.MethodHandle))
+                throw new MockException("Cannot mock System.Object.GetType() because the CLR requires its original implementation.");
 
             if (!value.IsInheritable() && !ProfilerInterceptor.TypeSupportsInstrumentation(value.DeclaringType))
                 throw new MockException(String.Format("Cannot mock non-inheritable member '{0}' on type '{1}' due to CLR limitations.", value, value.DeclaringType));
