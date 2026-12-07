@@ -273,6 +273,36 @@ namespace Telerik.JustMock.Tests
         }
 
         [TestMethod, TestCategory("Lite"), TestCategory("Events")]
+        public Task ShouldPreferTheLocallyRecordedEventOverAForeignAccessor()
+        {
+            return WithHandedOffExecutor(foreign =>
+            {
+                var local = Mock.Create<IExecutor<int>>();
+                var args = new FooArgs("local");
+                int localCalls = 0;
+                int foreignCalls = 0;
+                EventHandler<FooArgs> cleanup = (sender, eventArgs) => foreignCalls++;
+                foreign.Done += cleanup;
+                foreign.Done += (sender, eventArgs) => foreignCalls++;
+                local.Done += (sender, eventArgs) =>
+                {
+                    Assert.Same(local, sender);
+                    Assert.Same(args, eventArgs);
+                    localCalls++;
+                };
+
+                Mock.Raise(() =>
+                {
+                    local.Done += null;
+                    foreign.Done -= cleanup;
+                }, args);
+
+                Assert.Equal(1, localCalls);
+                Assert.Equal(0, foreignCalls);
+            });
+        }
+
+        [TestMethod, TestCategory("Lite"), TestCategory("Events")]
         public Task ShouldRaiseFluentlyWithParamsAfterThreadHandoff()
         {
             return WithHandedOffExecutor(target => VerifyHandedOffEvent(target,
