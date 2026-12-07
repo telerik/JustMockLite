@@ -35,7 +35,7 @@ namespace Telerik.JustMock.Core
     internal static partial class MockingUtil
     {
         [ThreadStatic]
-        private static IRecorder explicitEventRecorder;
+        private static (IRecorder Ordinary, IRecorder Fallback) explicitEventRecorders;
 
         public static readonly object[] NoObjects = { };
 
@@ -69,38 +69,45 @@ namespace Telerik.JustMock.Core
         internal static EventInfo ParseAddHandlerAction(this MocksRepository repo, Action addHandlerAction, out object instance,
             bool captureInterfaceEventsAcrossRepositories)
         {
-            EventInfo theEvent = null;
-            object instanceVar = null;
-
+            (EventInfo Event, object Instance) ordinary = default;
+            (EventInfo Event, object Instance) fallback = default;
             var recorder = new DelegatingRecorder();
-            recorder.Record += invocation =>
-            {
-                var candidateEvent = invocation.Method.GetEventFromAddOrRemove();
+            recorder.Record += invocation => RecordEvent(invocation, ref ordinary);
 
-                if (candidateEvent != null)
-                {
-                    theEvent = candidateEvent;
-                    instanceVar = MocksRepository.GetMockMixin(invocation.Instance, theEvent.DeclaringType)
-                        ?? invocation.Instance;
-                }
-            };
+            DelegatingRecorder fallbackRecorder = null;
+            if (captureInterfaceEventsAcrossRepositories)
+            {
+                fallbackRecorder = new DelegatingRecorder();
+                fallbackRecorder.Record += invocation => RecordEvent(invocation, ref fallback);
+            }
 
             using (repo.StartRecording(recorder, true))
             {
-                var previousRecorder = explicitEventRecorder;
-                explicitEventRecorder = captureInterfaceEventsAcrossRepositories ? recorder : null;
+                var previousRecorders = explicitEventRecorders;
+                explicitEventRecorders = fallbackRecorder != null ? (recorder, fallbackRecorder) : default;
                 try
                 {
                     addHandlerAction();
                 }
                 finally
                 {
-                    explicitEventRecorder = previousRecorder;
+                    explicitEventRecorders = previousRecorders;
                 }
             }
 
-            instance = instanceVar;
-            return theEvent;
+            var selected = ordinary.Event != null ? ordinary : fallback;
+            instance = selected.Instance;
+            return selected.Event;
+
+            static void RecordEvent(Invocation invocation, ref (EventInfo Event, object Instance) selection)
+            {
+                var candidate = invocation.Method.GetEventFromAddOrRemove();
+                if (candidate != null)
+                {
+                    selection = (candidate, MocksRepository.GetMockMixin(invocation.Instance, candidate.DeclaringType)
+                        ?? invocation.Instance);
+                }
+            }
         }
 
         public static EventInfo ParseAddHandlerAction<TMock>(this MocksRepository repo, TMock mock, Action<TMock> addHandlerAction)
@@ -118,13 +125,13 @@ namespace Telerik.JustMock.Core
 
         internal static void RecordExplicitInterfaceEvent(Invocation invocation, IRecorder dispatchRecorder)
         {
-            var observer = explicitEventRecorder;
-            if (observer == null || ReferenceEquals(observer, dispatchRecorder) || !(invocation.Instance is IMockMixin))
+            var recorders = explicitEventRecorders;
+            if (recorders.Fallback == null || ReferenceEquals(recorders.Ordinary, dispatchRecorder) || !(invocation.Instance is IMockMixin))
                 return;
 
             var method = invocation.Method;
             if (!method.IsStatic && method.IsSpecialName && method.DeclaringType.IsInterface)
-                observer.Record(invocation);
+                recorders.Fallback.Record(invocation);
         }
 
         public static object GetDefaultValue(this Type t)
