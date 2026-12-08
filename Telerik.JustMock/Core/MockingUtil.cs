@@ -35,7 +35,25 @@ namespace Telerik.JustMock.Core
     internal static partial class MockingUtil
     {
         [ThreadStatic]
-        private static (IRecorder Ordinary, IRecorder Fallback) explicitEventRecorders;
+        private static ExplicitEventRecorders explicitEventRecorders;
+
+        private sealed class ExplicitEventRecorders
+        {
+            public readonly IRecorder Ordinary;
+            public readonly IRecorder Fallback;
+
+            public ExplicitEventRecorders(IRecorder ordinary, IRecorder fallback)
+            {
+                this.Ordinary = ordinary;
+                this.Fallback = fallback;
+            }
+        }
+
+        private sealed class EventSelection
+        {
+            public EventInfo Event;
+            public object Instance;
+        }
 
         public static readonly object[] NoObjects = { };
 
@@ -69,22 +87,22 @@ namespace Telerik.JustMock.Core
         internal static EventInfo ParseAddHandlerAction(this MocksRepository repo, Action addHandlerAction, out object instance,
             bool captureInterfaceEventsAcrossRepositories)
         {
-            (EventInfo Event, object Instance) ordinary = default;
-            (EventInfo Event, object Instance) fallback = default;
+            var ordinary = new EventSelection();
+            var fallback = new EventSelection();
             var recorder = new DelegatingRecorder();
-            recorder.Record += invocation => RecordEvent(invocation, ref ordinary);
+            recorder.Record += invocation => RecordEvent(invocation, ordinary);
 
             DelegatingRecorder fallbackRecorder = null;
             if (captureInterfaceEventsAcrossRepositories)
             {
                 fallbackRecorder = new DelegatingRecorder();
-                fallbackRecorder.Record += invocation => RecordEvent(invocation, ref fallback);
+                fallbackRecorder.Record += invocation => RecordEvent(invocation, fallback);
             }
 
             using (repo.StartRecording(recorder, true))
             {
                 var previousRecorders = explicitEventRecorders;
-                explicitEventRecorders = fallbackRecorder != null ? (recorder, fallbackRecorder) : default;
+                explicitEventRecorders = fallbackRecorder != null ? new ExplicitEventRecorders(recorder, fallbackRecorder) : null;
                 try
                 {
                     addHandlerAction();
@@ -98,15 +116,16 @@ namespace Telerik.JustMock.Core
             var selected = ordinary.Event != null ? ordinary : fallback;
             instance = selected.Instance;
             return selected.Event;
+        }
 
-            static void RecordEvent(Invocation invocation, ref (EventInfo Event, object Instance) selection)
+        private static void RecordEvent(Invocation invocation, EventSelection selection)
+        {
+            var candidate = invocation.Method.GetEventFromAddOrRemove();
+            if (candidate != null)
             {
-                var candidate = invocation.Method.GetEventFromAddOrRemove();
-                if (candidate != null)
-                {
-                    selection = (candidate, MocksRepository.GetMockMixin(invocation.Instance, candidate.DeclaringType)
-                        ?? invocation.Instance);
-                }
+                selection.Event = candidate;
+                selection.Instance = MocksRepository.GetMockMixin(invocation.Instance, candidate.DeclaringType)
+                    ?? invocation.Instance;
             }
         }
 
@@ -123,14 +142,14 @@ namespace Telerik.JustMock.Core
             return repo.ParseAddHandlerAction(() => addHandlerAction(mock), out instance, captureInterfaceEventsAcrossRepositories);
         }
 
-        internal static void RecordExplicitInterfaceEvent(Invocation invocation, IRecorder dispatchRecorder)
+        internal static void RecordExplicitEvent(Invocation invocation, IRecorder dispatchRecorder)
         {
             var recorders = explicitEventRecorders;
-            if (recorders.Fallback == null || ReferenceEquals(recorders.Ordinary, dispatchRecorder) || !(invocation.Instance is IMockMixin))
+            if (recorders == null || ReferenceEquals(recorders.Ordinary, dispatchRecorder) || invocation.MockMixin == null)
                 return;
 
             var method = invocation.Method;
-            if (!method.IsStatic && method.IsSpecialName && method.DeclaringType.IsInterface)
+            if (!method.IsStatic && method.IsSpecialName)
                 recorders.Fallback.Record(invocation);
         }
 

@@ -507,7 +507,7 @@ namespace Telerik.JustMock.Core
             {
                 dispatchRecorder.Record(invocation);
             }
-            MockingUtil.RecordExplicitInterfaceEvent(invocation, dispatchRecorder);
+            MockingUtil.RecordExplicitEvent(invocation, dispatchRecorder);
 
             if (!invocation.Recording || invocation.RetainBehaviorDuringRecording)
             {
