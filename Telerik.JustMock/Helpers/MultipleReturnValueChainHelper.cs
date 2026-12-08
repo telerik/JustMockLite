@@ -17,13 +17,15 @@
 
 using System;
 using System.Collections.Generic;
+#if !PORTABLE
 using System.Linq;
 using System.Reflection;
+#endif
 using Telerik.JustMock.Core;
+#if !PORTABLE
 using Telerik.JustMock.Core.Behaviors;
+#endif
 using Telerik.JustMock.Core.Context;
-using Telerik.JustMock.Core.MatcherTree;
-using Telerik.JustMock.Core.TransparentProxy;
 using Telerik.JustMock.Expectations;
 using Telerik.JustMock.Expectations.Abstraction;
 
@@ -70,12 +72,14 @@ namespace Telerik.JustMock.Helpers
                 var func = assertable as IFunc<TReturn>;
                 if (func == null)
                 {
+#if !PORTABLE
                     var target = assertable as IAnonymousTupleReturnTarget;
                     var method = originalMock.CallPattern.Method as MethodInfo;
                     object converted;
                     if (IsInitialPublicInterfaceReturn(originalMock, target, method)
                         && AnonymousTupleReturn.TryConvert(method, value, out converted))
                         return target.SetConvertedConstant(converted);
+#endif
 
                     var methodReturnType = originalMock.CallPattern.Method.GetReturnType();
                     var returnTypeMessage = methodReturnType.IsAssignableFrom(typeof(TReturn))
@@ -93,6 +97,7 @@ namespace Telerik.JustMock.Helpers
             });
         }
 
+#if !PORTABLE
         private static bool IsInitialPublicInterfaceReturn(IMethodMock methodMock, IAnonymousTupleReturnTarget target, MethodInfo method)
         {
             if (target == null || method == null || !target.FromPublicExpressionArrange
@@ -105,16 +110,13 @@ namespace Telerik.JustMock.Helpers
                 return false;
 
             if (methodMock.IsSequential || methodMock.IsInOrder
-                || methodMock.Behaviors.Any(behavior => behavior is ImplementationOverrideBehavior))
+                || methodMock.Behaviors.OfType<ImplementationOverrideBehavior>()
+                    .Any(behavior => !behavior.IgnoresDelegateReturnValue))
                 return false;
 
-            var matcher = methodMock.CallPattern.InstanceMatcher as ReferenceMatcher;
-            if (matcher == null || matcher.Value == null)
-                return false;
-
-            var mixin = matcher.Value as IMockMixin ?? MockingProxy.GetMockMixin(matcher.Value);
-            return mixin != null && mixin.DeclaringType.IsInterface;
+            return methodMock.Mock != null && methodMock.Mock.DeclaringType.IsInterface;
         }
+#endif
 
         /// <summary>
         /// Specifies that the arranged member will return consecutive values from the given array.

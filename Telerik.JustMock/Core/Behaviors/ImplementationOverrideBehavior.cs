@@ -39,6 +39,11 @@ namespace Telerik.JustMock.Core.Behaviors
             this.overrideInvoker = MockingUtil.MakeFuncCaller(implementationOverride);
         }
 
+        internal bool IgnoresDelegateReturnValue
+        {
+            get { return this.ignoreDelegateReturnValue; }
+        }
+
         public object CallOverride(Invocation invocation)
         {
             var args = implementationOverride.Method.GetParameters().Length > 0 && invocation.Args != null ? invocation.Args : Empty;
