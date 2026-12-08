@@ -273,6 +273,37 @@ namespace Telerik.JustMock.Tests
         }
 
         [TestMethod, TestCategory("Lite"), TestCategory("Events")]
+        public Task ShouldRaiseClassEventAfterThreadHandoff()
+        {
+            return WithHandedOffMock(() => Mock.Create<HasEvent>(), target =>
+            {
+                int calls = 0;
+                target.Event += () => calls++;
+
+                Mock.Raise(() => target.Event += null);
+
+                Assert.Equal(1, calls);
+            });
+        }
+
+        [TestMethod, TestCategory("Lite"), TestCategory("Events")]
+        public async Task ShouldRaiseEventForExternalMixinAfterThreadHandoff()
+        {
+            if (!Mock.IsProfilerEnabled)
+                return;
+
+            await WithHandedOffMock(() => Mock.Create<HasExternalEvent>(), target =>
+            {
+                int calls = 0;
+                target.Event += () => calls++;
+
+                Mock.Raise(() => target.Event += null);
+
+                Assert.Equal(1, calls);
+            });
+        }
+
+        [TestMethod, TestCategory("Lite"), TestCategory("Events")]
         public Task ShouldPreferTheLocallyRecordedEventOverAForeignAccessor()
         {
             return WithHandedOffExecutor(foreign =>
@@ -375,12 +406,17 @@ namespace Telerik.JustMock.Tests
 
         private static async Task WithHandedOffExecutor(Action<IExecutor<int>> exercise)
         {
+            await WithHandedOffMock(() => Mock.Create<IExecutor<int>>(), exercise);
+        }
+
+        private static async Task WithHandedOffMock<T>(Func<T> create, Action<T> exercise)
+        {
             AssertRequestedProfilerMode();
             int creatorThreadId = 0;
             var target = await Task.Run(() =>
             {
                 creatorThreadId = Thread.CurrentThread.ManagedThreadId;
-                return Mock.Create<IExecutor<int>>();
+                return create();
             });
 
             ExceptionDispatchInfo failure = null;
@@ -646,6 +682,11 @@ namespace Telerik.JustMock.Tests
         {
             public virtual event Action Event;
             public static event Action StaticEvent;
+        }
+
+        public sealed class HasExternalEvent
+        {
+            public event Action Event;
         }
     }
 
