@@ -97,6 +97,34 @@ namespace Telerik.JustMock.Tests
         }
 
         [TestMethod, TestCategory("Lite"), TestCategory("Returns")]
+        public void ShouldReturnNamedTupleFromAnonymousConstantAfterDoInstead()
+        {
+            var mock = Mock.Create<INamedTupleReturns>();
+            var calls = 0;
+
+            Mock.Arrange(() => mock.GetPair())
+                .DoInstead(() => calls++)
+                .Returns(new { first = 1, second = 2 });
+
+            Assert.Equal((1, 2), mock.GetPair());
+            Assert.Equal(1, calls);
+        }
+
+        [TestMethod, TestCategory("Lite"), TestCategory("Returns")]
+        public void ShouldReturnNamedTupleFromAnonymousConstantWithIgnoreInstance()
+        {
+            var first = Mock.Create<INamedTupleReturns>();
+            var second = Mock.Create<INamedTupleReturns>();
+
+            Mock.Arrange(() => first.GetPair())
+                .IgnoreInstance()
+                .Returns(new { first = 1, second = 2 });
+
+            Assert.Equal((1, 2), first.GetPair());
+            Assert.Equal((1, 2), second.GetPair());
+        }
+
+        [TestMethod, TestCategory("Lite"), TestCategory("Returns")]
         public void ShouldPreserveNullableTupleElementValues()
         {
             var withNulls = Mock.Create<INamedTupleReturns>();
