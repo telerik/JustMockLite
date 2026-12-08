@@ -124,8 +124,10 @@ namespace Telerik.JustMock.Core
             if (candidate != null)
             {
                 selection.Event = candidate;
-                selection.Instance = MocksRepository.GetMockMixin(invocation.Instance, candidate.DeclaringType)
-                    ?? invocation.Instance;
+                var mockMixin = invocation.MockMixin;
+                selection.Instance = mockMixin != null
+                    ? mockMixin.ExternalizedMock ?? (object)mockMixin
+                    : invocation.Instance;
             }
         }
 
