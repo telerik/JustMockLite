@@ -187,6 +187,32 @@ namespace Telerik.JustMock.Tests
         }
 
         [TestMethod, TestCategory("Lite"), TestCategory("Returns")]
+        public void ShouldRejectAnonymousConstantAfterCallbackReturn()
+        {
+            var mock = Mock.Create<INamedTupleReturns>();
+            var calls = 0;
+            var expectation = Mock.Arrange(() => mock.GetAnswer("callback"))
+                .Returns(new Func<(int, string)>(() => (++calls, "callback")));
+
+            AssertLegacyReturnMismatch(() => expectation.Returns(new { code = 42, desc = "Answer" }));
+            Assert.Equal(0, calls);
+            Assert.Equal((1, "callback"), mock.GetAnswer("callback"));
+            Assert.Equal((2, "callback"), mock.GetAnswer("callback"));
+        }
+
+        [TestMethod, TestCategory("Lite"), TestCategory("Returns")]
+        public void ShouldRejectAnonymousConstantAfterReturnsMany()
+        {
+            var mock = Mock.Create<INamedTupleReturns>();
+            var expectation = Mock.Arrange(() => mock.GetAnswer("many"))
+                .ReturnsMany((1, "first"), (2, "second"));
+
+            AssertLegacyReturnMismatch(() => expectation.Returns(new { code = 42, desc = "Answer" }));
+            Assert.Equal((1, "first"), mock.GetAnswer("many"));
+            Assert.Equal((2, "second"), mock.GetAnswer("many"));
+        }
+
+        [TestMethod, TestCategory("Lite"), TestCategory("Returns")]
         public void ShouldPreserveExistingTypedTupleReturns()
         {
             var mock = Mock.Create<INamedTupleReturns>();
