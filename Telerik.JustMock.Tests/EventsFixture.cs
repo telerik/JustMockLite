@@ -295,9 +295,14 @@ namespace Telerik.JustMock.Tests
             await WithHandedOffMock(() => Mock.Create<HasExternalEvent>(), target =>
             {
                 int calls = 0;
-                target.Event += () => calls++;
+                target.Event += (sender, args) =>
+                {
+                    Assert.Same(target, sender);
+                    Assert.Same(EventArgs.Empty, args);
+                    calls++;
+                };
 
-                Mock.Raise(() => target.Event += null);
+                Mock.Raise(() => target.Event += null, EventArgs.Empty);
 
                 Assert.Equal(1, calls);
             });
@@ -686,7 +691,7 @@ namespace Telerik.JustMock.Tests
 
         public sealed class HasExternalEvent
         {
-            public event Action Event;
+            public event EventHandler Event;
         }
     }
 
