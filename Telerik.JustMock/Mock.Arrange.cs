@@ -53,7 +53,7 @@ namespace Telerik.JustMock
         {
             return ProfilerInterceptor.GuardInternal(() =>
             {
-                return MockingContext.CurrentRepository.Arrange(expression, () => new FuncExpectation<TResult>());
+                return MockingContext.CurrentRepository.Arrange(expression, () => new FuncExpectation<TResult> { FromPublicExpressionArrange = true });
             });
         }
 

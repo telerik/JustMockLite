@@ -17,8 +17,13 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
 using Telerik.JustMock.Core;
+using Telerik.JustMock.Core.Behaviors;
 using Telerik.JustMock.Core.Context;
+using Telerik.JustMock.Core.MatcherTree;
+using Telerik.JustMock.Core.TransparentProxy;
 using Telerik.JustMock.Expectations;
 using Telerik.JustMock.Expectations.Abstraction;
 
@@ -61,10 +66,18 @@ namespace Telerik.JustMock.Helpers
         {
             return ProfilerInterceptor.GuardInternal(() =>
             {
-                var callPattern = ((IMethodMock)assertable).CallPattern.Clone();
+                var originalMock = (IMethodMock)assertable;
+                var callPattern = originalMock.CallPattern.Clone();
                 var func = assertable as IFunc<TReturn>;
                 if (func == null)
                 {
+                    var target = assertable as IAnonymousTupleReturnTarget;
+                    var method = originalMock.CallPattern.Method as MethodInfo;
+                    object converted;
+                    if (IsInitialPublicInterfaceReturn(originalMock, target, method)
+                        && AnonymousTupleReturn.TryConvert(method, value, out converted))
+                        return target.SetConvertedConstant(converted);
+
                     var methodReturnType = callPattern.Method.GetReturnType();
                     var returnTypeMessage = methodReturnType.IsAssignableFrom(typeof(TReturn))
                         ? String.Format("The arranged function is not set up to return a value of type {0}, please make sure that the call to Arrange specifies the correct return type, e.g. Mock.Arrange<int>(...) for instance and Mock.Arrange<Foo, int>(...) for static methods if the return type is 'int'. If this is a non-public arrangement then use the corresponding overload from Mock.NonPublic API", typeof(TReturn))
@@ -74,10 +87,33 @@ namespace Telerik.JustMock.Helpers
                 }
 
                 var methodMock = MockingContext.CurrentRepository.Arrange(callPattern, () => { return new FuncExpectation<TReturn>(); });
-                ((IMethodMock) assertable).IsSequential = true;
+                originalMock.IsSequential = true;
                 ((IMethodMock) methodMock).IsSequential = true;
                 return methodMock.Returns(value);
             });
+        }
+
+        private static bool IsInitialPublicInterfaceReturn(IMethodMock methodMock, IAnonymousTupleReturnTarget target, MethodInfo method)
+        {
+            if (target == null || method == null || !target.FromPublicExpressionArrange
+                || target.ExpectationReturnType != method.ReturnType)
+                return false;
+
+            var declaringType = method.DeclaringType;
+            if (!method.IsPublic || method.IsStatic || method.IsSpecialName
+                || declaringType == null || !declaringType.IsInterface || !declaringType.IsVisible)
+                return false;
+
+            if (methodMock.IsSequential || methodMock.IsInOrder
+                || methodMock.Behaviors.Any(behavior => behavior is ImplementationOverrideBehavior))
+                return false;
+
+            var matcher = methodMock.CallPattern.InstanceMatcher as ReferenceMatcher;
+            if (matcher == null || matcher.Value == null)
+                return false;
+
+            var mixin = matcher.Value as IMockMixin ?? MockingProxy.GetMockMixin(matcher.Value);
+            return mixin != null && mixin.DeclaringType.IsInterface;
         }
 
         /// <summary>
