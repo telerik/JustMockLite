@@ -437,6 +437,14 @@ namespace Telerik.JustMock.Tests
         }
 
         [TestMethod, TestCategory("Lite"), TestCategory("Mock")]
+        public void ShouldRejectArrangementOfObject_GetTypeMethod()
+        {
+            var foo = Mock.Create<FooBase>();
+
+            Assert.Throws<MockException>(() => Mock.Arrange(() => foo.GetType()));
+        }
+
+        [TestMethod, TestCategory("Lite"), TestCategory("Mock")]
         public void ShouldCallUnderlyingEquals()
         {
             var foo1 = Mock.Create<FooOverridesEquals>("foo");
