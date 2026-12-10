@@ -84,6 +84,16 @@ namespace Telerik.JustMock.Tests
         }
 
         [TestMethod, TestCategory("Lite"), TestCategory("Returns")]
+        public void ShouldReturnNamedTupleFromAnonymousConstantWithFluentArrange()
+        {
+            var mock = Mock.Create<INamedTupleReturns>();
+
+            mock.Arrange(m => m.GetAnswer("q")).Returns(new { desc = "Answer", code = 42 });
+
+            Assert.Equal((42, "Answer"), mock.GetAnswer("q"));
+        }
+
+        [TestMethod, TestCategory("Lite"), TestCategory("Returns")]
         public void ShouldUseDeclaredTupleOrderForAnonymousConstant()
         {
             var mock = Mock.Create<INamedTupleReturns>();
@@ -203,15 +213,36 @@ namespace Telerik.JustMock.Tests
 
             AssertLegacyReturnMismatch(() => classExpectation.Returns(answer));
             AssertLegacyReturnMismatch(() => reflectionExpectation.Returns(answer));
-            AssertLegacyReturnMismatch(() => sequence.Returns(answer));
+            AssertAnonymousContinuationRejected(() => sequence.Returns(answer));
             Assert.Equal((1, "first"), interfaceMock.GetAnswer("sequence"));
             Assert.Equal((1, "first"), interfaceMock.GetAnswer("sequence"));
+        }
+
+        [TestMethod, TestCategory("Lite"), TestCategory("Returns")]
+        public void ShouldRejectRepeatedAnonymousConstantsAndAllowTypedContinuation()
+        {
+            var mock = Mock.Create<INamedTupleReturns>();
+            var expectation = Mock.Arrange(() => mock.GetAnswer("sequence"))
+                .Returns(new { code = 1, desc = "first" });
+
+            AssertAnonymousContinuationRejected(() => expectation.Returns(new { code = 2, desc = "second" }));
+            expectation.Returns((3, "typed"));
+
+            Assert.Equal((1, "first"), mock.GetAnswer("sequence"));
+            Assert.Equal((3, "typed"), mock.GetAnswer("sequence"));
         }
 
         private static void AssertLegacyReturnMismatch(Action setup)
         {
             var message = Assert.Throws<MockException>(setup).Message;
             Assert.True(message.StartsWith("The chained return value type", StringComparison.Ordinal));
+        }
+
+        private static void AssertAnonymousContinuationRejected(Action setup)
+        {
+            var message = Assert.Throws<MockException>(setup).Message;
+            Assert.True(message.Contains("only configure the first return"));
+            Assert.True(message.Contains("Use a typed tuple for chained or ordered returns"));
         }
 
         [TestMethod, TestCategory("Lite"), TestCategory("Returns")]
@@ -222,7 +253,7 @@ namespace Telerik.JustMock.Tests
             var expectation = Mock.Arrange(() => mock.GetAnswer("callback"))
                 .Returns(new Func<(int, string)>(() => (++calls, "callback")));
 
-            AssertLegacyReturnMismatch(() => expectation.Returns(new { code = 42, desc = "Answer" }));
+            AssertAnonymousContinuationRejected(() => expectation.Returns(new { code = 42, desc = "Answer" }));
             Assert.Equal(0, calls);
             Assert.Equal((1, "callback"), mock.GetAnswer("callback"));
             Assert.Equal((2, "callback"), mock.GetAnswer("callback"));
@@ -235,7 +266,7 @@ namespace Telerik.JustMock.Tests
             var expectation = Mock.Arrange(() => mock.GetAnswer("many"))
                 .ReturnsMany((1, "first"), (2, "second"));
 
-            AssertLegacyReturnMismatch(() => expectation.Returns(new { code = 42, desc = "Answer" }));
+            AssertAnonymousContinuationRejected(() => expectation.Returns(new { code = 42, desc = "Answer" }));
             Assert.Equal((1, "first"), mock.GetAnswer("many"));
             Assert.Equal((2, "second"), mock.GetAnswer("many"));
         }
