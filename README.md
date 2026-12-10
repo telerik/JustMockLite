@@ -74,6 +74,18 @@ public void TestBookService()
 }
 ```
 
+#### Returning named tuples from anonymous constants
+
+For public instance methods on a public interface mock, the first `.Returns(...)` can take an anonymous object. Both `Mock.Arrange` and fluent `mock.Arrange` support this via the `Telerik.JustMock.Helpers` extensions. For example, if `GetAnswer()` returns `(int code, string desc)`:
+
+```csharp
+mock.Arrange(m => m.GetAnswer())
+    .Returns(new { desc = "Answer", code = 42 })
+    .Returns((43, "Next answer"));
+```
+
+Property names (including case) and declared types must match the tuple elements exactly; property order does not matter. Use typed tuple values for chained or ordered returns. Anonymous constants are not supported for class methods (including virtual methods), interface properties, `Mock.NonPublic` arrangements, or tuples that are unnamed, partially named, nested, nullable as a whole, or have eight or more elements. The supported return type is a fully named, non-nested `ValueTuple` of two to seven elements.
+
 ### Supported .NET Frameworks
 - .NET Framework 4.7.2 and later
 - .NET LTS/STS versions via .NET Standard 2.1
