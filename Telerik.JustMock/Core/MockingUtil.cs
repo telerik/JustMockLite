@@ -500,10 +500,6 @@ namespace Telerik.JustMock.Core
             var assemblyName = new AssemblyName(name);
             if (keyPair != null)
                 assemblyName.KeyPair = new StrongNameKeyPair(keyPair);
-#elif SILVERLIGHT
-            var assemblyName = keyPair == null || !ProfilerInterceptor.IsProfilerAttached
-                ? new AssemblyName(name)
-                : (AssemblyName) ProfilerInterceptor.CreateStrongNameAssemblyNameImpl(name, keyPair);
 #else
             var assemblyName = new AssemblyName(name);
 #endif

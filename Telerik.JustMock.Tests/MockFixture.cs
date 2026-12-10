@@ -1406,7 +1406,6 @@ namespace Telerik.JustMock.Tests
             Assert.Equal(15, ident.Id);
         }
 
-#if !SILVERLIGHT
         [TestMethod, TestCategory("Elevated"), TestCategory("Lite"), TestCategory("Mock")]
         public void ShouldNotCreateProxyIfNotNecessary()
         {
@@ -1416,16 +1415,6 @@ namespace Telerik.JustMock.Tests
             if (Mock.IsProfilerEnabled)
                 Assert.Same(typeof(Poco), mock.GetType());
         }
-#elif !LITE_EDITION
-        [TestMethod, TestCategory("Elevated"), TestCategory("Mock")]
-        public void ShouldNotCreateProxyIfNotNecessary()
-        {
-            var mock = Mock.Create<Poco>(Constructor.Mocked);
-            Mock.Arrange(() => mock.Data).Returns(10);
-            Assert.Equal(10, mock.Data);
-            Assert.Same(typeof(Poco), mock.GetType());
-        }
-#endif
 
 #if LITE_EDITION && !COREFX
         [TestMethod, TestCategory("Lite"), TestCategory("Mock")]
@@ -1743,24 +1732,9 @@ namespace Telerik.JustMock.Tests
             ICriteria CreateCriteria(System.Type persistentClass, string alias);
         }
 
-        [TestMethod, TestCategory("Lite"), TestCategory("Mock")]
-        public void ShouldNotTryToWeaveMethodInSilverlightRuntime()
-        {
-            var foo = Mock.Create<FooSilver>();
-            Assert.NotNull(foo);
-        }
-
         public interface ICloneable
         {
             object Clone();
-        }
-
-        public abstract class FooSilver
-        {
-            public void Do()
-            {
-
-            }
         }
 
 #if LITE_EDITION
@@ -2191,7 +2165,7 @@ namespace Telerik.JustMock.Tests
             bool IsAllowed(ShortFlags flags);
         }
 
-#if !DOTNET35 && !SILVERLIGHT && !WINDOWS_PHONE
+#if !DOTNET35 && !WINDOWS_PHONE
         [TestMethod, TestCategory("Lite"), TestCategory("Regression")]
         public void ShouldInterceptDynamicProxyMethodsFromMultipleThreads()
         {
@@ -2265,7 +2239,7 @@ namespace Telerik.JustMock.Tests
         }
 #endif
 
-#if !SILVERLIGHT && !WINDOWS_PHONE
+#if !WINDOWS_PHONE
         [TestMethod, TestCategory("Lite"), TestCategory("Mock")]
         public void ShouldMockWeakReference()
         {

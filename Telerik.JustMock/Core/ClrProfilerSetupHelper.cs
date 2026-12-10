@@ -15,7 +15,7 @@
    limitations under the License.
 */
 
-#if !SILVERLIGHT && !LITE_EDITION
+#if !LITE_EDITION
 
 using System;
 using System.Collections.Generic;

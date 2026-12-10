@@ -33,7 +33,6 @@ namespace Telerik.JustMock.Core.Context
                 FixtureConstuctorSemantics.InstanceConstructorCalledOncePerFixture);
         }
 
-#if !SILVERLIGHT
         private const int DefaultGcFrequency = 50;
         private int createdRepoCount;
         private int lastGcCount;
@@ -84,6 +83,5 @@ namespace Telerik.JustMock.Core.Context
                 lastGcCount = gen2Collections;
             }
         }
-#endif
     }
 }
