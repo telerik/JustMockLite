@@ -1,6 +1,6 @@
 ﻿/*
  JustMock Lite
- Copyright © 2010-2015,2018,2025 Progress Software Corporation
+ Copyright © 2010-2015,2018,2025-2026 Progress Software Corporation
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -53,7 +53,7 @@ namespace Telerik.JustMock
         {
             return ProfilerInterceptor.GuardInternal(() =>
             {
-                return MockingContext.CurrentRepository.Arrange(expression, () => new FuncExpectation<TResult>());
+                return MockingContext.CurrentRepository.Arrange(expression, () => new FuncExpectation<TResult> { FromPublicExpressionArrange = true });
             });
         }
 

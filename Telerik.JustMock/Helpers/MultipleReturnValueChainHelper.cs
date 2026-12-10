@@ -1,6 +1,6 @@
 /*
  JustMock Lite
- Copyright © 2010-2015,2018 Progress Software Corporation
+ Copyright © 2010-2015,2018,2026 Progress Software Corporation
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -17,7 +17,14 @@
 
 using System;
 using System.Collections.Generic;
+#if !PORTABLE
+using System.Linq;
+using System.Reflection;
+#endif
 using Telerik.JustMock.Core;
+#if !PORTABLE
+using Telerik.JustMock.Core.Behaviors;
+#endif
 using Telerik.JustMock.Core.Context;
 using Telerik.JustMock.Expectations;
 using Telerik.JustMock.Expectations.Abstraction;
@@ -61,11 +68,20 @@ namespace Telerik.JustMock.Helpers
         {
             return ProfilerInterceptor.GuardInternal(() =>
             {
-                var callPattern = ((IMethodMock)assertable).CallPattern.Clone();
+                var originalMock = (IMethodMock)assertable;
                 var func = assertable as IFunc<TReturn>;
                 if (func == null)
                 {
-                    var methodReturnType = callPattern.Method.GetReturnType();
+#if !PORTABLE
+                    var target = assertable as IAnonymousTupleReturnTarget;
+                    var method = originalMock.CallPattern.Method as MethodInfo;
+                    object converted;
+                    if (IsPublicInterfaceReturn(originalMock, target, method)
+                        && AnonymousTupleReturn.TryConvert(method, value, CanSetInitialReturn(originalMock), out converted))
+                        return target.SetConvertedConstant(converted);
+#endif
+
+                    var methodReturnType = originalMock.CallPattern.Method.GetReturnType();
                     var returnTypeMessage = methodReturnType.IsAssignableFrom(typeof(TReturn))
                         ? String.Format("The arranged function is not set up to return a value of type {0}, please make sure that the call to Arrange specifies the correct return type, e.g. Mock.Arrange<int>(...) for instance and Mock.Arrange<Foo, int>(...) for static methods if the return type is 'int'. If this is a non-public arrangement then use the corresponding overload from Mock.NonPublic API", typeof(TReturn))
                         : String.Format("The chained return value type '{0}' is not compatible with the arranged method's return type '{1}'", typeof(TReturn), methodReturnType);
@@ -73,12 +89,36 @@ namespace Telerik.JustMock.Helpers
                     throw new MockException(returnTypeMessage);
                 }
 
+                var callPattern = originalMock.CallPattern.Clone();
                 var methodMock = MockingContext.CurrentRepository.Arrange(callPattern, () => { return new FuncExpectation<TReturn>(); });
-                ((IMethodMock) assertable).IsSequential = true;
+                originalMock.IsSequential = true;
                 ((IMethodMock) methodMock).IsSequential = true;
                 return methodMock.Returns(value);
             });
         }
+
+#if !PORTABLE
+        private static bool IsPublicInterfaceReturn(IMethodMock methodMock, IAnonymousTupleReturnTarget target, MethodInfo method)
+        {
+            if (target == null || method == null || !target.FromPublicExpressionArrange
+                || target.ExpectationReturnType != method.ReturnType)
+                return false;
+
+            var declaringType = method.DeclaringType;
+            if (!method.IsPublic || method.IsStatic || method.IsSpecialName
+                || declaringType == null || !declaringType.IsInterface || !declaringType.IsVisible)
+                return false;
+
+            return methodMock.Mock != null && methodMock.Mock.DeclaringType.IsInterface;
+        }
+
+        private static bool CanSetInitialReturn(IMethodMock methodMock)
+        {
+            return !methodMock.IsSequential && !methodMock.IsInOrder
+                && !methodMock.Behaviors.OfType<ImplementationOverrideBehavior>()
+                    .Any(behavior => !behavior.IgnoresDelegateReturnValue);
+        }
+#endif
 
         /// <summary>
         /// Specifies that the arranged member will return consecutive values from the given array.

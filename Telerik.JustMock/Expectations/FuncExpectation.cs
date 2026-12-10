@@ -1,6 +1,6 @@
 /*
  JustMock Lite
- Copyright © 2010-2015 Progress Software Corporation
+ Copyright © 2010-2015,2026 Progress Software Corporation
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -23,13 +23,31 @@ using Telerik.JustMock.Expectations.Abstraction;
 
 namespace Telerik.JustMock.Expectations
 {
+    internal interface IAnonymousTupleReturnTarget
+    {
+        bool FromPublicExpressionArrange { get; }
+        Type ExpectationReturnType { get; }
+        IAssertable SetConvertedConstant(object value);
+    }
+
     /// <summary>
     /// Defines the expectation for a specific method.
     /// </summary>
-    public partial class FuncExpectation<TReturn> : CollectionExpectation<TReturn>, IFunc<TReturn>, IIgnorable<FuncExpectation<TReturn>>
+    public partial class FuncExpectation<TReturn> : CollectionExpectation<TReturn>, IFunc<TReturn>, IIgnorable<FuncExpectation<TReturn>>, IAnonymousTupleReturnTarget
     {
         internal FuncExpectation() {}
-       
+
+        internal bool FromPublicExpressionArrange { get; set; }
+
+        bool IAnonymousTupleReturnTarget.FromPublicExpressionArrange => this.FromPublicExpressionArrange;
+
+        Type IAnonymousTupleReturnTarget.ExpectationReturnType => typeof(TReturn);
+
+        IAssertable IAnonymousTupleReturnTarget.SetConvertedConstant(object value)
+        {
+            return this.Returns((TReturn)value);
+        }
+
         /// <summary>
         /// Defines the return value for a specific method expectation.
         /// </summary>
