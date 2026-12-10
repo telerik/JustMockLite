@@ -1,6 +1,6 @@
 /*
  JustMock Lite
- Copyright © 2010-2015 Progress Software Corporation
+ Copyright © 2010-2015,2026 Progress Software Corporation
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -19,7 +19,11 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System.Runtime.ExceptionServices;
+using System.Threading;
+using System.Threading.Tasks;
 using Telerik.JustMock.Core;
+using Telerik.JustMock.Helpers;
 using Telerik.JustMock.Tests.EventFixureDependencies;
 
 #region JustMock Test Attributes
@@ -252,6 +256,257 @@ namespace Telerik.JustMock.Tests
             Assert.Equal(expected, acutal);
         }
 
+        [TestMethod, TestCategory("Lite"), TestCategory("Events")]
+        public Task ShouldRaiseFluentlyAfterThreadHandoff()
+        {
+            return WithHandedOffExecutor(target => VerifyHandedOffEvent(target,
+                (mock, args) => mock.Raise(x => x.Done += null, args),
+                mock => mock.Raise(x => x.Done += null, new object[] { mock, "bad" })));
+        }
+
+        [TestMethod, TestCategory("Lite"), TestCategory("Events")]
+        public Task ShouldRaiseStaticallyAfterThreadHandoff()
+        {
+            return WithHandedOffExecutor(target => VerifyHandedOffEvent(target,
+                (mock, args) => Mock.Raise(() => mock.Done += null, args),
+                mock => Mock.Raise(() => mock.Done += null, mock, "bad")));
+        }
+
+        [TestMethod, TestCategory("Lite"), TestCategory("Events")]
+        public Task ShouldRaiseClassEventAfterThreadHandoff()
+        {
+            return WithHandedOffMock(() => Mock.Create<HasEvent>(), target =>
+            {
+                int calls = 0;
+                target.Event += () => calls++;
+
+                Mock.Raise(() => target.Event += null);
+
+                Assert.Equal(1, calls);
+            });
+        }
+
+        [TestMethod, TestCategory("Lite"), TestCategory("Events")]
+        public async Task ShouldRaiseEventForExternalMixinAfterThreadHandoff()
+        {
+            if (!Mock.IsProfilerEnabled)
+                return;
+
+            await WithHandedOffMock(() => Mock.Create<HasExternalEvent>(), target =>
+            {
+                int calls = 0;
+                target.Event += (sender, args) =>
+                {
+                    Assert.Same(target, sender);
+                    Assert.Same(EventArgs.Empty, args);
+                    calls++;
+                };
+
+                Mock.Raise(() => target.Event += null, EventArgs.Empty);
+
+                Assert.Equal(1, calls);
+            });
+        }
+
+        [TestMethod, TestCategory("Lite"), TestCategory("Events")]
+        public Task ShouldPreferTheLocallyRecordedEventOverAForeignAccessor()
+        {
+            return WithHandedOffExecutor(foreign =>
+            {
+                var local = Mock.Create<IExecutor<int>>();
+                var args = new FooArgs("local");
+                int localCalls = 0;
+                int foreignCalls = 0;
+                EventHandler<FooArgs> cleanup = (sender, eventArgs) => foreignCalls++;
+                foreign.Done += cleanup;
+                foreign.Done += (sender, eventArgs) => foreignCalls++;
+                local.Done += (sender, eventArgs) =>
+                {
+                    Assert.Same(local, sender);
+                    Assert.Same(args, eventArgs);
+                    localCalls++;
+                };
+
+                Mock.Raise(() =>
+                {
+                    local.Done += null;
+                    foreign.Done -= cleanup;
+                }, args);
+
+                Assert.Equal(1, localCalls);
+                Assert.Equal(0, foreignCalls);
+            });
+        }
+
+        [TestMethod, TestCategory("Lite"), TestCategory("Events")]
+        public Task ShouldRaiseFluentlyWithParamsAfterThreadHandoff()
+        {
+            return WithHandedOffExecutor(target => VerifyHandedOffEvent(target,
+                (mock, args) => mock.Raise(x => x.Done += null, new object[] { mock, args }),
+                mock => mock.Raise(x => x.Done += null, new object[] { mock, "bad" })));
+        }
+
+        [TestMethod, TestCategory("Lite"), TestCategory("Events")]
+        public async Task ShouldRaiseUnsubscribedEventsAfterThreadHandoff()
+        {
+            await WithHandedOffExecutor(mock =>
+            {
+                var args = new FooArgs("unsubscribed");
+                Mock.Raise(() => mock.Done += null, args);
+                mock.Raise(x => x.Done += null, args);
+                mock.Raise(x => x.Done += null, new object[] { mock, args });
+            });
+        }
+
+        [TestMethod, TestCategory("Lite"), TestCategory("Events")]
+        public Task ShouldRaiseAfterASelectorThrowsOnTheRaisingThread()
+        {
+            return WithHandedOffExecutor(target =>
+            {
+                var args = new FooArgs("selector");
+                var expected = new InvalidOperationException("Selector failed.");
+                int selectorCalls = 0;
+                int handlerCalls = 0;
+                target.Done += (sender, eventArgs) => handlerCalls++;
+                Action throwingSelector = () =>
+                {
+                    selectorCalls++;
+                    target.Done += null;
+                    throw expected;
+                };
+
+                Assert.Same(expected, Assert.Throws<InvalidOperationException>(() => Mock.Raise(throwingSelector, args)));
+                Assert.Equal(1, selectorCalls);
+                Assert.Equal(0, handlerCalls);
+
+                Mock.Raise(() =>
+                {
+                    selectorCalls++;
+                    target.Done += null;
+                }, args);
+                Assert.Equal(2, selectorCalls);
+                Assert.Equal(1, handlerCalls);
+            });
+        }
+
+        [TestMethod, TestCategory("Lite"), TestCategory("Events")]
+        public void ShouldPreserveExplicitSenderWhenRaisingOnSameThread()
+        {
+            var mock = Mock.Create<IExecutor<int>>();
+            var sender = new object();
+            var args = new FooArgs("explicit");
+            int calls = 0;
+            mock.Done += (actualSender, actualArgs) =>
+            {
+                Assert.Same(sender, actualSender);
+                Assert.Same(args, actualArgs);
+                calls++;
+            };
+
+            Mock.Raise(() => mock.Done += null, sender, args);
+            Assert.Equal(1, calls);
+            mock.Raise(x => x.Done += null, new object[] { sender, args });
+            Assert.Equal(2, calls);
+        }
+
+        private static async Task WithHandedOffExecutor(Action<IExecutor<int>> exercise)
+        {
+            await WithHandedOffMock(() => Mock.Create<IExecutor<int>>(), exercise);
+        }
+
+        private static async Task WithHandedOffMock<T>(Func<T> create, Action<T> exercise)
+        {
+            AssertRequestedProfilerMode();
+            int creatorThreadId = 0;
+            var target = await Task.Run(() =>
+            {
+                creatorThreadId = Thread.CurrentThread.ManagedThreadId;
+                return create();
+            });
+
+            ExceptionDispatchInfo failure = null;
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    Assert.True(Thread.CurrentThread.ManagedThreadId != creatorThreadId);
+                    exercise(target);
+                }
+                catch (Exception ex)
+                {
+                    failure = ExceptionDispatchInfo.Capture(ex);
+                }
+            }) { IsBackground = true };
+            thread.Start();
+            Assert.True(thread.Join(TimeSpan.FromSeconds(15)));
+            if (failure != null)
+                failure.Throw();
+        }
+
+        private static void AssertRequestedProfilerMode()
+        {
+            var expected = Environment.GetEnvironmentVariable("JM195_EXPECT_PROFILER");
+            if (expected != null)
+            {
+                Assert.True(expected == "0" || expected == "1");
+                Assert.Equal(expected == "1", Mock.IsProfilerEnabled);
+            }
+        }
+
+        private static void VerifyHandedOffEvent(IExecutor<int> target, Action<IExecutor<int>, FooArgs> raise,
+            Action<IExecutor<int>> raiseInvalid)
+        {
+            var args = new FooArgs("handoff");
+            var other = Mock.Create<IExecutor<int>>();
+            int firstCalls = 0;
+            int secondCalls = 0;
+            int removedCalls = 0;
+            int otherCalls = 0;
+            EventHandler<FooArgs> first = (sender, eventArgs) =>
+            {
+                Assert.Same(target, sender);
+                Assert.Same(args, eventArgs);
+                firstCalls++;
+            };
+            EventHandler<FooArgs> second = (sender, eventArgs) =>
+            {
+                Assert.Same(target, sender);
+                Assert.Same(args, eventArgs);
+                secondCalls++;
+            };
+            EventHandler<FooArgs> removed = (sender, eventArgs) => removedCalls++;
+            target.Done += first;
+            target.Done += second;
+            target.Done += removed;
+            other.Done += (sender, eventArgs) => otherCalls++;
+            target.Done -= removed;
+
+            raise(target, args);
+            AssertCallCounts();
+
+            var sameThreadError = Assert.Throws<MockException>(() => raiseInvalid(other));
+            var handoffError = Assert.Throws<MockException>(() => raiseInvalid(target));
+            Assert.Equal(sameThreadError.GetType(), handoffError.GetType());
+            Assert.True(sameThreadError.Message.StartsWith("Event signature ", StringComparison.Ordinal));
+            Assert.True(handoffError.Message.StartsWith("Event signature ", StringComparison.Ordinal));
+            Assert.True(sameThreadError.Message.Contains("is incompatible with argument types"));
+            Assert.True(handoffError.Message.Contains("is incompatible with argument types"));
+            AssertCallCounts();
+
+            target.Done -= first;
+            target.Done -= second;
+            raise(target, args);
+            AssertCallCounts();
+
+            void AssertCallCounts()
+            {
+                Assert.Equal(1, firstCalls);
+                Assert.Equal(1, secondCalls);
+                Assert.Equal(0, removedCalls);
+                Assert.Equal(0, otherCalls);
+            }
+        }
+
         [TestMethod, TestCategory("Lite"), TestCategory("Events"), TestCategory("MockingContext")]
         public void ShouldAssertMockRaiseFromInsideAContainer()
         {
@@ -432,6 +687,11 @@ namespace Telerik.JustMock.Tests
         {
             public virtual event Action Event;
             public static event Action StaticEvent;
+        }
+
+        public sealed class HasExternalEvent
+        {
+            public event EventHandler Event;
         }
     }
 

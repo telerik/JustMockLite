@@ -1,6 +1,6 @@
 /*
  JustMock Lite
- Copyright © 2010-2015,2019 Progress Software Corporation
+ Copyright © 2010-2015,2019,2026 Progress Software Corporation
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -226,7 +226,7 @@ namespace Telerik.JustMock.Helpers
             ProfilerInterceptor.GuardInternal(() =>
             {
                 var repo = MockingContext.CurrentRepository;
-                var evt = repo.ParseAddHandlerAction(obj, eventExpression);
+                var evt = repo.ParseAddHandlerAction(obj, eventExpression, captureInterfaceEventsAcrossRepositories: true);
                 RaiseEventBehavior.RaiseEventImpl(obj, evt, new object[] { obj, args });
             });
         }
@@ -245,7 +245,7 @@ namespace Telerik.JustMock.Helpers
             ProfilerInterceptor.GuardInternal(() =>
             {
                 var repo = MockingContext.CurrentRepository;
-                var evt = repo.ParseAddHandlerAction(obj, eventExpression);
+                var evt = repo.ParseAddHandlerAction(obj, eventExpression, captureInterfaceEventsAcrossRepositories: true);
                 RaiseEventBehavior.RaiseEventImpl(obj, evt, args);
             });
         }

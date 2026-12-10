@@ -1,6 +1,6 @@
 /*
  JustMock Lite
- Copyright © 2010-2015,2019,2021-2022 Progress Software Corporation
+ Copyright © 2010-2015,2019,2021-2022,2026 Progress Software Corporation
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -34,6 +34,27 @@ namespace Telerik.JustMock.Core
 {
     internal static partial class MockingUtil
     {
+        [ThreadStatic]
+        private static ExplicitEventRecorders explicitEventRecorders;
+
+        private sealed class ExplicitEventRecorders
+        {
+            public readonly IRecorder Ordinary;
+            public readonly IRecorder Fallback;
+
+            public ExplicitEventRecorders(IRecorder ordinary, IRecorder fallback)
+            {
+                this.Ordinary = ordinary;
+                this.Fallback = fallback;
+            }
+        }
+
+        private sealed class EventSelection
+        {
+            public EventInfo Event;
+            public object Instance;
+        }
+
         public static readonly object[] NoObjects = { };
 
         public const BindingFlags AllMembers = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance;
@@ -60,36 +81,78 @@ namespace Telerik.JustMock.Core
 
         public static EventInfo ParseAddHandlerAction(this MocksRepository repo, Action addHandlerAction, out object instance)
         {
-            EventInfo theEvent = null;
-            object instanceVar = null;
+            return repo.ParseAddHandlerAction(addHandlerAction, out instance, captureInterfaceEventsAcrossRepositories: false);
+        }
 
+        internal static EventInfo ParseAddHandlerAction(this MocksRepository repo, Action addHandlerAction, out object instance,
+            bool captureInterfaceEventsAcrossRepositories)
+        {
+            var ordinary = new EventSelection();
+            var fallback = new EventSelection();
             var recorder = new DelegatingRecorder();
-            recorder.Record += invocation =>
-            {
-                var candidateEvent = invocation.Method.GetEventFromAddOrRemove();
+            recorder.Record += invocation => RecordEvent(invocation, ordinary);
 
-                if (candidateEvent != null)
-                {
-                    theEvent = candidateEvent;
-                    instanceVar = MocksRepository.GetMockMixin(invocation.Instance, theEvent.DeclaringType)
-                        ?? invocation.Instance;
-                }
-            };
+            DelegatingRecorder fallbackRecorder = null;
+            if (captureInterfaceEventsAcrossRepositories)
+            {
+                fallbackRecorder = new DelegatingRecorder();
+                fallbackRecorder.Record += invocation => RecordEvent(invocation, fallback);
+            }
 
             using (repo.StartRecording(recorder, true))
             {
-                addHandlerAction();
+                var previousRecorders = explicitEventRecorders;
+                explicitEventRecorders = fallbackRecorder != null ? new ExplicitEventRecorders(recorder, fallbackRecorder) : null;
+                try
+                {
+                    addHandlerAction();
+                }
+                finally
+                {
+                    explicitEventRecorders = previousRecorders;
+                }
             }
 
-            instance = instanceVar;
-            return theEvent;
+            var selected = ordinary.Event != null ? ordinary : fallback;
+            instance = selected.Instance;
+            return selected.Event;
+        }
+
+        private static void RecordEvent(Invocation invocation, EventSelection selection)
+        {
+            var candidate = invocation.Method.GetEventFromAddOrRemove();
+            if (candidate != null)
+            {
+                selection.Event = candidate;
+                var mockMixin = invocation.MockMixin;
+                selection.Instance = mockMixin != null
+                    ? mockMixin.ExternalizedMock ?? (object)mockMixin
+                    : invocation.Instance;
+            }
         }
 
         public static EventInfo ParseAddHandlerAction<TMock>(this MocksRepository repo, TMock mock, Action<TMock> addHandlerAction)
         {
+            return repo.ParseAddHandlerAction(mock, addHandlerAction, captureInterfaceEventsAcrossRepositories: false);
+        }
+
+        internal static EventInfo ParseAddHandlerAction<TMock>(this MocksRepository repo, TMock mock, Action<TMock> addHandlerAction,
+            bool captureInterfaceEventsAcrossRepositories)
+        {
             object instance;
             repo.EnableInterception(typeof(TMock));
-            return repo.ParseAddHandlerAction(() => addHandlerAction(mock), out instance);
+            return repo.ParseAddHandlerAction(() => addHandlerAction(mock), out instance, captureInterfaceEventsAcrossRepositories);
+        }
+
+        internal static void RecordExplicitEvent(Invocation invocation, IRecorder dispatchRecorder)
+        {
+            var recorders = explicitEventRecorders;
+            if (recorders == null || ReferenceEquals(recorders.Ordinary, dispatchRecorder) || invocation.MockMixin == null)
+                return;
+
+            var method = invocation.Method;
+            if (!method.IsStatic && method.IsSpecialName)
+                recorders.Fallback.Record(invocation);
         }
 
         public static object GetDefaultValue(this Type t)

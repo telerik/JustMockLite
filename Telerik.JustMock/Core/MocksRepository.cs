@@ -1,6 +1,6 @@
 /*
  JustMock Lite
- Copyright © 2010-2015,2018-2019,2021-2022,2025 Progress Software Corporation
+ Copyright © 2010-2015,2018-2019,2021-2022,2025-2026 Progress Software Corporation
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -497,15 +497,18 @@ namespace Telerik.JustMock.Core
             invocation.InArrangeArgMatching = this.sharedContext.InArrangeArgMatching;
             invocation.InAssertSet = this.sharedContext.InAssertSet;
             invocation.InRunClassConstructor = this.sharedContext.RunClassConstructorCount > 0;
-            invocation.Recording = this.Recorder != null;
+            var dispatchRecorder = this.Recorder;
+            invocation.Recording = dispatchRecorder != null;
             invocation.RetainBehaviorDuringRecording = this.sharedContext.DispatchToMethodMocks;
             invocation.Repository = this;
 
             bool methodMockProcessed = false;
             if (invocation.Recording)
             {
-                this.Recorder.Record(invocation);
+                dispatchRecorder.Record(invocation);
             }
+            MockingUtil.RecordExplicitEvent(invocation, dispatchRecorder);
+
             if (!invocation.Recording || invocation.RetainBehaviorDuringRecording)
             {
                 methodMockProcessed = DispatchInvocationToMethodMocks(invocation);
