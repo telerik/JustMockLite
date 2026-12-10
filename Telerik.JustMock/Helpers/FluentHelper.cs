@@ -69,7 +69,7 @@ namespace Telerik.JustMock.Helpers
         {
             return ProfilerInterceptor.GuardInternal(() =>
             {
-                return DoArrange(obj, typeof(T), expression, () => new FuncExpectation<TResult>());
+                return DoArrange(obj, typeof(T), expression, () => new FuncExpectation<TResult> { FromPublicExpressionArrange = true });
             });
         }
 

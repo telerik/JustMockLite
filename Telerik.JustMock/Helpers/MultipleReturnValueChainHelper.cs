@@ -76,8 +76,8 @@ namespace Telerik.JustMock.Helpers
                     var target = assertable as IAnonymousTupleReturnTarget;
                     var method = originalMock.CallPattern.Method as MethodInfo;
                     object converted;
-                    if (IsInitialPublicInterfaceReturn(originalMock, target, method)
-                        && AnonymousTupleReturn.TryConvert(method, value, out converted))
+                    if (IsPublicInterfaceReturn(originalMock, target, method)
+                        && AnonymousTupleReturn.TryConvert(method, value, CanSetInitialReturn(originalMock), out converted))
                         return target.SetConvertedConstant(converted);
 #endif
 
@@ -98,7 +98,7 @@ namespace Telerik.JustMock.Helpers
         }
 
 #if !PORTABLE
-        private static bool IsInitialPublicInterfaceReturn(IMethodMock methodMock, IAnonymousTupleReturnTarget target, MethodInfo method)
+        private static bool IsPublicInterfaceReturn(IMethodMock methodMock, IAnonymousTupleReturnTarget target, MethodInfo method)
         {
             if (target == null || method == null || !target.FromPublicExpressionArrange
                 || target.ExpectationReturnType != method.ReturnType)
@@ -109,12 +109,14 @@ namespace Telerik.JustMock.Helpers
                 || declaringType == null || !declaringType.IsInterface || !declaringType.IsVisible)
                 return false;
 
-            if (methodMock.IsSequential || methodMock.IsInOrder
-                || methodMock.Behaviors.OfType<ImplementationOverrideBehavior>()
-                    .Any(behavior => !behavior.IgnoresDelegateReturnValue))
-                return false;
-
             return methodMock.Mock != null && methodMock.Mock.DeclaringType.IsInterface;
+        }
+
+        private static bool CanSetInitialReturn(IMethodMock methodMock)
+        {
+            return !methodMock.IsSequential && !methodMock.IsInOrder
+                && !methodMock.Behaviors.OfType<ImplementationOverrideBehavior>()
+                    .Any(behavior => !behavior.IgnoresDelegateReturnValue);
         }
 #endif
 

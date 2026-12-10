@@ -27,7 +27,7 @@ namespace Telerik.JustMock.Helpers
 {
     internal static class AnonymousTupleReturn
     {
-        internal static bool TryConvert(MethodInfo method, object value, out object converted)
+        internal static bool TryConvert(MethodInfo method, object value, bool canSetInitialReturn, out object converted)
         {
             converted = null;
             var returnType = method.ReturnType;
@@ -59,6 +59,9 @@ namespace Telerik.JustMock.Helpers
                 if (String.IsNullOrEmpty(name) || !nameSet.Add(name))
                     return false;
             }
+
+            if (!canSetInitialReturn)
+                throw new MockException("An anonymous constant can only configure the first return of an unordered arrangement. Use a typed tuple for chained or ordered returns.");
 
             var properties = new Dictionary<string, PropertyInfo>(StringComparer.Ordinal);
             foreach (var property in sourceType.GetProperties(BindingFlags.Instance | BindingFlags.Public))
