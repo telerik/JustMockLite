@@ -164,6 +164,25 @@ namespace Telerik.JustMock.Tests
             public override List<T> Create<T>() => new List<T>();
         }
 
+        public class ReferenceBox<T> where T : class
+        {
+        }
+
+        public class ConstrainedCovariantBase
+        {
+            public virtual object Create<T>() where T : class => new object();
+        }
+
+        public class ConstrainedCovariantDerived : ConstrainedCovariantBase
+        {
+            public override ReferenceBox<T> Create<T>() => new ReferenceBox<T>();
+        }
+
+        public interface IValueTypeCreate
+        {
+            object Create<T>() where T : struct;
+        }
+
         public interface INonGenericCreate
         {
             object Create();
@@ -321,6 +340,21 @@ namespace Telerik.JustMock.Tests
             Mock.Arrange(() => asBase.Create<int>()).Returns(expected);
 
             Assert.Same(expected, mock.Create<int>());
+        }
+
+        [TestMethod, TestCategory("Lite"), TestCategory("Mock")]
+        public void ShouldKeepCovariantOverrideAndInterfaceMethodWithDifferentConstraintsSeparate()
+        {
+            var mock = Mock.Create<ConstrainedCovariantDerived>(config => config.Implements<IValueTypeCreate>());
+            ConstrainedCovariantBase asBase = mock;
+            var asInterface = (IValueTypeCreate)mock;
+            var box = new ReferenceBox<string>();
+            var interfaceResult = new object();
+            Mock.Arrange(() => asBase.Create<string>()).Returns(box);
+            Mock.Arrange(() => asInterface.Create<int>()).Returns(interfaceResult);
+
+            Assert.Same(box, mock.Create<string>());
+            Assert.Same(interfaceResult, asInterface.Create<int>());
         }
 
         [TestMethod, TestCategory("Lite"), TestCategory("Mock")]
