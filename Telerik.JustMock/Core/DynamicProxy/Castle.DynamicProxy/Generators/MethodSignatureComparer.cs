@@ -106,6 +106,11 @@ namespace Telerik.JustMock.Core.Castle.DynamicProxy.Generators
                 : Type.EmptyTypes;
             var baseReturnType = NormalizeMethodGenericParameters(baseMethod.ReturnType, commonGenericArguments);
             var derivedReturnType = NormalizeMethodGenericParameters(derivedMethod.ReturnType, commonGenericArguments);
+            if (baseReturnType == null || derivedReturnType == null)
+            {
+                return false;
+            }
+
             if (baseReturnType.IsAssignableFrom(derivedReturnType))
             {
                 return true;
@@ -197,6 +202,11 @@ namespace Telerik.JustMock.Core.Castle.DynamicProxy.Generators
             if (type.HasElementType)
             {
                 var elementType = NormalizeMethodGenericParameters(type.GetElementType(), genericArguments);
+                if (elementType == null)
+                {
+                    return null;
+                }
+
                 if (type.IsArray)
                 {
                     return IsVectorArray(type)
@@ -217,8 +227,22 @@ namespace Telerik.JustMock.Core.Castle.DynamicProxy.Generators
                 {
                     genericArgumentsToNormalize[i] = NormalizeMethodGenericParameters(
                         genericArgumentsToNormalize[i], genericArguments);
+                    if (genericArgumentsToNormalize[i] == null)
+                    {
+                        return null;
+                    }
                 }
-                return type.GetGenericTypeDefinition().MakeGenericType(genericArgumentsToNormalize);
+
+                var genericTypeDefinition = type.GetGenericTypeDefinition();
+                try
+                {
+                    return genericTypeDefinition.MakeGenericType(genericArgumentsToNormalize);
+                }
+                catch (ArgumentException)
+                {
+                    // A substituted method parameter may not satisfy this type's constraints.
+                    return null;
+                }
             }
 
             return type;
