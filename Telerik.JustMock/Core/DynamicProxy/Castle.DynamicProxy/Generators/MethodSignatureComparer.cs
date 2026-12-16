@@ -1,4 +1,4 @@
-// Copyright 2004-2021 Castle Project - http://www.castleproject.org/
+// Copyright 2004-2021,2026 Castle Project - http://www.castleproject.org/
 // 
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -16,6 +16,7 @@ namespace Telerik.JustMock.Core.Castle.DynamicProxy.Generators
 {
     using System;
     using System.Collections.Generic;
+    using System.Linq;
     using System.Reflection;
 
     internal class MethodSignatureComparer : IEqualityComparer<MethodInfo>
@@ -81,10 +82,7 @@ namespace Telerik.JustMock.Core.Castle.DynamicProxy.Generators
 
         public bool EqualReturnTypes(MethodInfo x, MethodInfo y)
         {
-            var xr = x.ReturnType;
-            var yr = y.ReturnType;
-
-            if (EqualSignatureTypes(xr, yr))
+            if (EqualSignatureTypes(x.ReturnType, y.ReturnType))
             {
                 return true;
             }
@@ -94,15 +92,57 @@ namespace Telerik.JustMock.Core.Castle.DynamicProxy.Generators
             // see https://github.com/dotnet/runtime/blob/main/docs/design/features/covariant-return-methods.md.
             if (preserveBaseOverridesAttribute != null)
             {
-                return (x.IsDefined(preserveBaseOverridesAttribute, inherit: false) && yr.IsAssignableFrom(xr))
-                    || (y.IsDefined(preserveBaseOverridesAttribute, inherit: false) && xr.IsAssignableFrom(yr));
+                return (x.IsDefined(preserveBaseOverridesAttribute, inherit: false) && IsAssignableReturnType(y, x))
+                    || (y.IsDefined(preserveBaseOverridesAttribute, inherit: false) && IsAssignableReturnType(x, y));
             }
 
             return false;
         }
 
+        public bool IsAssignableReturnType(MethodInfo baseMethod, MethodInfo derivedMethod)
+        {
+            var commonGenericArguments = baseMethod.IsGenericMethod
+                ? baseMethod.GetGenericArguments()
+                : Type.EmptyTypes;
+            var baseReturnType = NormalizeMethodGenericParameters(baseMethod.ReturnType, commonGenericArguments);
+            var derivedReturnType = NormalizeMethodGenericParameters(derivedMethod.ReturnType, commonGenericArguments);
+            if (baseReturnType == null || derivedReturnType == null)
+            {
+                return false;
+            }
+
+            if (baseReturnType.IsAssignableFrom(derivedReturnType))
+            {
+                return true;
+            }
+
+            for (var candidateType = derivedReturnType; candidateType != null; candidateType = candidateType.BaseType)
+            {
+                if (EqualSignatureTypes(baseReturnType, candidateType)
+                    || candidateType.GetInterfaces().Any(type => EqualSignatureTypes(baseReturnType, type)))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private bool EqualSignatureTypes(Type x, Type y)
         {
+            if (x.HasElementType || y.HasElementType)
+            {
+                if (x.HasElementType != y.HasElementType
+                    || x.IsArray != y.IsArray
+                    || x.IsByRef != y.IsByRef
+                    || x.IsPointer != y.IsPointer
+                    || x.IsArray && (x.GetArrayRank() != y.GetArrayRank()
+                        || IsVectorArray(x) != IsVectorArray(y)))
+                {
+                    return false;
+                }
+                return EqualSignatureTypes(x.GetElementType(), y.GetElementType());
+            }
+
             if (x.IsGenericParameter != y.IsGenericParameter)
             {
                 return false;
@@ -150,6 +190,67 @@ namespace Telerik.JustMock.Core.Castle.DynamicProxy.Generators
                 }
             }
             return true;
+        }
+
+        private static Type NormalizeMethodGenericParameters(Type type, Type[] genericArguments)
+        {
+            if (type.IsGenericParameter && type.DeclaringMethod != null)
+            {
+                return genericArguments[type.GenericParameterPosition];
+            }
+
+            if (type.HasElementType)
+            {
+                var elementType = NormalizeMethodGenericParameters(type.GetElementType(), genericArguments);
+                if (elementType == null)
+                {
+                    return null;
+                }
+
+                if (type.IsArray)
+                {
+                    return IsVectorArray(type)
+                        ? elementType.MakeArrayType()
+                        : elementType.MakeArrayType(type.GetArrayRank());
+                }
+                if (type.IsByRef)
+                {
+                    return elementType.MakeByRefType();
+                }
+                return elementType.MakePointerType();
+            }
+
+            if (type.IsGenericType)
+            {
+                var genericArgumentsToNormalize = type.GetGenericArguments();
+                for (var i = 0; i < genericArgumentsToNormalize.Length; ++i)
+                {
+                    genericArgumentsToNormalize[i] = NormalizeMethodGenericParameters(
+                        genericArgumentsToNormalize[i], genericArguments);
+                    if (genericArgumentsToNormalize[i] == null)
+                    {
+                        return null;
+                    }
+                }
+
+                var genericTypeDefinition = type.GetGenericTypeDefinition();
+                try
+                {
+                    return genericTypeDefinition.MakeGenericType(genericArgumentsToNormalize);
+                }
+                catch (ArgumentException)
+                {
+                    // A substituted method parameter may not satisfy this type's constraints.
+                    return null;
+                }
+            }
+
+            return type;
+        }
+
+        private static bool IsVectorArray(Type type)
+        {
+            return type.IsArray && type == type.GetElementType().MakeArrayType();
         }
 
         public bool Equals(MethodInfo x, MethodInfo y)

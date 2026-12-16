@@ -1,4 +1,4 @@
-﻿// Copyright 2004-2021 Castle Project - http://www.castleproject.org/
+﻿// Copyright 2004-2021,2026 Castle Project - http://www.castleproject.org/
 // 
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -15,6 +15,7 @@
 namespace Telerik.JustMock.Core.Castle.DynamicProxy.Contributors
 {
     using System;
+    using System.Collections.Generic;
     using System.Reflection;
     using System.Runtime.CompilerServices;
 
@@ -52,6 +53,17 @@ namespace Telerik.JustMock.Core.Castle.DynamicProxy.Contributors
             var accepted = hook.ShouldInterceptMethod(type, method);
 
             return new MetaMethod(method, method, isStandalone, accepted, hasTarget: true);
+        }
+
+        protected override IEnumerable<MethodInfo> GetMethods()
+        {
+            return MethodFinder.GetAllInstanceMethods(type,
+                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+        }
+
+        protected override IEnumerable<PropertyInfo> GetProperties()
+        {
+            return type.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
         }
 
         protected bool IsGeneratedByTheCompiler(FieldInfo field)

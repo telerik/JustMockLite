@@ -1,6 +1,6 @@
 /*
  JustMock Lite
- Copyright © 2010-2015,2018,2020 Progress Software Corporation
+ Copyright © 2010-2015,2018,2020,2026 Progress Software Corporation
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -170,6 +170,15 @@ namespace Telerik.JustMock
         public static string LastTrace
         {
             get { return ProfilerInterceptor.GuardInternal(() => traceSink != null ? traceSink.LastTrace : null); }
+        }
+
+        internal static bool IsTraceActive
+        {
+            get
+            {
+                var activeTrace = traceSink;
+                return activeTrace != null && activeTrace.TraceOptions != TraceOptions.Disabled;
+            }
         }
 
         internal static void TraceEvent(IndentLevel traceLevel, Func<string> message)

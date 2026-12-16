@@ -1,6 +1,6 @@
 /*
  JustMock Lite
- Copyright © 2010-2015 Progress Software Corporation
+ Copyright © 2010-2015,2026 Progress Software Corporation
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -51,6 +51,29 @@ namespace Telerik.JustMock.Tests
     [TestClass]
     public partial class MatchersFixture
     {
+        [TestMethod, TestCategory("Lite"), TestCategory("Matchers")]
+        public void ShouldFilterEqualOrdinaryArgumentsByActualReference()
+        {
+            var first = new AssertionFixture.IdentityHistoryValue(1);
+            var second = new AssertionFixture.IdentityHistoryValue(1);
+            var sink = Mock.Create<AssertionFixture.IIdentityHistorySink>(Behavior.Loose);
+            sink.Accept(first);
+            sink.Accept(second);
+
+            Mock.Assert(() => sink.Accept(null),
+                Args.Matching<AssertionFixture.IdentityHistoryValue>(value => object.ReferenceEquals(value, first)), Occurs.Once());
+            Mock.Assert(() => sink.Accept(null),
+                Args.Matching<AssertionFixture.IdentityHistoryValue>(value => object.ReferenceEquals(value, second)), Occurs.Once());
+            Mock.Assert(() => sink.Accept(null),
+                Args.Matching<AssertionFixture.IdentityHistoryValue>(value => value.Value == 1), Occurs.Exactly(2));
+            Mock.Assert(() => sink.Accept(null),
+                Args.Matching<AssertionFixture.IdentityHistoryValue>(value => object.ReferenceEquals(value, first)).AndIgnoreArguments(), Occurs.Once());
+            Mock.Assert(() => sink.Accept(null),
+                Args.Matching<AssertionFixture.IdentityHistoryValue>(value => object.ReferenceEquals(value, second)).AndIgnoreArguments(), Occurs.Once());
+            Mock.Assert(() => sink.Accept(null),
+                Args.Matching<AssertionFixture.IdentityHistoryValue>(value => value.Value == 1).AndIgnoreArguments(), Occurs.Exactly(2));
+        }
+
         [TestMethod, TestCategory("Lite"), TestCategory("Matchers")]
         public void ShouldMatchAnyParameterValue()
         {
