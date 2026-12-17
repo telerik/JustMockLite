@@ -35,12 +35,6 @@ namespace Telerik.JustMock
     {
         static Mock()
         {
-#if SILVERLIGHT && !PORTABLE
-            if (-1 == typeof(object).Assembly.FullName.IndexOf("PublicKeyToken=7cec85d7bea7798e", StringComparison.OrdinalIgnoreCase))
-            {
-                throw new InvalidOperationException("Telerik.JustMock.Silverlight should only be used inside the Silverlight runtime. For all other runtimes reference Telerik.JustMock instead.");
-            }
-#endif
         }
 
         /// <summary>

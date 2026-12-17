@@ -23,11 +23,7 @@ namespace Telerik.JustMock.Core.Context
 {
     internal class MSTestMockingContextResolver : MSTestBaseMockingContextResolver
     {
-#if SILVERLIGHT
-        private const string MstestAssemblyName = "Microsoft.VisualStudio.QualityTools.UnitTesting.Silverlight";
-#else
         private const string MstestAssemblyName = "Microsoft.VisualStudio.QualityTools.UnitTestFramework";
-#endif
 
         private const string MstestAssertionFailedName = "Microsoft.VisualStudio.TestTools.UnitTesting.AssertFailedException, " + MstestAssemblyName;
 
