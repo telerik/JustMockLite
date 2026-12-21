@@ -2042,6 +2042,19 @@ namespace Telerik.JustMock.Tests
             ICriteria CreateCriteria(System.Type persistentClass, string alias);
         }
 
+        [TestMethod, TestCategory("Lite"), TestCategory("Mock")]
+        public void ShouldCreateMockForAbstractClassWithNonVirtualMethod()
+        {
+            Assert.NotNull(Mock.Create<AbstractClassWithNonVirtualMethod>());
+        }
+
+        public abstract class AbstractClassWithNonVirtualMethod
+        {
+            public void Do()
+            {
+            }
+        }
+
         public interface ICloneable
         {
             object Clone();
