@@ -1,6 +1,6 @@
 /*
  JustMock Lite
- Copyright © 2010-2015 Progress Software Corporation
+ Copyright © 2010-2015,2026 Progress Software Corporation
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -98,7 +98,7 @@ namespace Telerik.JustMock
         /// </summary>
         [EditorBrowsable(EditorBrowsableState.Never)]
         public struct EverythingExcept : IDictionary, IList, IAsyncResult, IFormatProvider, IComparer, IConvertible, IEqualityComparer, IDisposable
-#if !SILVERLIGHT && !PORTABLE
+#if !PORTABLE
 , ICloneable
 #endif
         {
@@ -380,7 +380,7 @@ namespace Telerik.JustMock
             public static implicit operator System.Reflection.ParameterModifier[](EverythingExcept _) { return default(System.Reflection.ParameterModifier[]); }
 #endif
 
-#if !SILVERLIGHT && !PORTABLE
+#if !PORTABLE
             /// <summary> </summary>
             /// <param name="_"></param>
             /// <returns></returns>

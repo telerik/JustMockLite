@@ -1,6 +1,6 @@
 /*
  JustMock Lite
- Copyright © 2010-2015 Progress Software Corporation
+ Copyright © 2010-2015,2026 Progress Software Corporation
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -23,11 +23,7 @@ namespace Telerik.JustMock.Core.Context
 {
     internal class MSTestMockingContextResolver : MSTestBaseMockingContextResolver
     {
-#if SILVERLIGHT
-        private const string MstestAssemblyName = "Microsoft.VisualStudio.QualityTools.UnitTesting.Silverlight";
-#else
         private const string MstestAssemblyName = "Microsoft.VisualStudio.QualityTools.UnitTestFramework";
-#endif
 
         private const string MstestAssertionFailedName = "Microsoft.VisualStudio.TestTools.UnitTesting.AssertFailedException, " + MstestAssemblyName;
 

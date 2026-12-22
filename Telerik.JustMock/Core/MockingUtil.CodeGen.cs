@@ -1,6 +1,6 @@
 ﻿/*
  JustMock Lite
- Copyright © 2010-2015,2020 Progress Software Corporation
+ Copyright © 2010-2015,2020,2026 Progress Software Corporation
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -128,10 +128,6 @@ namespace Telerik.JustMock.Core
             var returnType = invokeMethod.ReturnType;
             var parameterTypes = invokeMethod.GetParameters().Select(p => p.ParameterType).ToArray();
 
-#if SILVERLIGHT
-            var method = CreateDynamicMethodWithVisibilityChecks(returnType, parameterTypes, ilGen);
-            return Delegate.CreateDelegate(delegateType, method);
-#else
             // If you try to call the DynamicMethod constructor specifying a ByRef type
             // as the return value it throws NotSupportedException with the following message:
             // "The return Type contains some invalid type(i.e. null, ByRef)". In order to make
@@ -152,7 +148,6 @@ namespace Telerik.JustMock.Core
 
             ilGen(method.GetILGenerator());
             return method.CreateDelegate(delegateType);
-#endif
         }
 
         private static ModuleBuilder moduleBuilder;

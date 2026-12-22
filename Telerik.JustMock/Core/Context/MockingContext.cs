@@ -1,6 +1,6 @@
 /*
  JustMock Lite
- Copyright © 2010-2015,2020 Progress Software Corporation
+ Copyright © 2010-2015,2020,2026 Progress Software Corporation
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -115,9 +115,7 @@ namespace Telerik.JustMock.Core.Context
 
         public static string GetStackTrace(string indent)
         {
-#if SILVERLIGHT
-            var trace = new System.Diagnostics.StackTrace().ToString();
-#elif PORTABLE
+#if PORTABLE
             var trace = new StackTrace().ToString();
 #else
             var skipCount = new System.Diagnostics.StackTrace().GetFrames().TakeWhile(frame => frame.GetMethod().DeclaringType.Assembly == typeof(DebugView).Assembly).Count();

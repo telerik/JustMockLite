@@ -1,6 +1,6 @@
 /*
  JustMock Lite
- Copyright © 2010-2015 Progress Software Corporation
+ Copyright © 2010-2015,2026 Progress Software Corporation
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -54,15 +54,11 @@ namespace Telerik.JustMock.Core
         {
             var message = details + ProfilerNeededMessage;
 #if !LITE_EDITION
-#if !SILVERLIGHT
             var detectedProfilers = ClrProfilerSetupHelper.GetEnabledProfilersLocations();
             if (!String.IsNullOrEmpty(detectedProfilers))
             {
                 message += "\nDetected active third-party profilers:" + detectedProfilers + "\nDisable the profilers or link them from the JustMock configuration utility. Restart the test runner and, if necessary, Visual Studio after linking.";
             }
-#else
-            message += " If you have enabled other profiler-based tools (e.g. code coverage, performance or memory profilers, mocking tools, debugging tools), either disable them or link them from the JustMock configuration utility. Restart the test runner and, if necessary, Visual Studio after linking.";
-#endif
 #endif
             return message;
         }

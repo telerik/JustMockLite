@@ -1,6 +1,6 @@
 /*
  JustMock Lite
- Copyright © 2010-2015 Progress Software Corporation
+ Copyright © 2010-2015,2026 Progress Software Corporation
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -187,7 +187,6 @@ namespace Telerik.JustMock.Tests
             Assert.Throws<MissingMemberException>(() => Mock.NonPublic.Arrange(foo, "ExecuteProtected"));
         }
 
-#if !SILVERLIGHT
 
         [TestMethod, TestCategory("Lite"), TestCategory("NonPublic")]
         public void ShouldCreateMockFromClassHavingAbstractInternalMethodInBase()
@@ -278,7 +277,6 @@ namespace Telerik.JustMock.Tests
             private StringBuilder builder;
         }
 
-#endif
 
         internal abstract class FooAbstract
         {

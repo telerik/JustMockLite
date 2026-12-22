@@ -1,6 +1,6 @@
 /*
  JustMock Lite
- Copyright © 2010-2015 Progress Software Corporation
+ Copyright © 2010-2015,2026 Progress Software Corporation
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -33,7 +33,6 @@ namespace Telerik.JustMock.Core.Context
                 FixtureConstuctorSemantics.InstanceConstructorCalledOncePerFixture);
         }
 
-#if !SILVERLIGHT
         private const int DefaultGcFrequency = 50;
         private int createdRepoCount;
         private int lastGcCount;
@@ -84,6 +83,5 @@ namespace Telerik.JustMock.Core.Context
                 lastGcCount = gen2Collections;
             }
         }
-#endif
     }
 }

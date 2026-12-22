@@ -1,6 +1,6 @@
 /*
  JustMock Lite
- Copyright © 2010-2015 Progress Software Corporation
+ Copyright © 2010-2015,2026 Progress Software Corporation
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -329,7 +329,7 @@ namespace Telerik.JustMock.Tests
             catch (Exception) { }
 
             var message = Assert.Throws<AssertionException>(() => Mock.Assert(mock)).Message;
-#if !COREFX || SILVERLIGHT
+#if !COREFX
             Assert.True(message.Trim().Contains("Called unarranged member 'Void Invoke()' on strict mock of type 'Castle.Proxies.Delegates.System_Action"));
 #else
             Assert.True(message.Trim().Contains("Called unarranged member 'Void Invoke()' on strict mock of type 'Telerik.JustMock.DelegateBackends.System.Action"));

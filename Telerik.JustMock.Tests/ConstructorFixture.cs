@@ -1,6 +1,6 @@
 /*
  JustMock Lite
- Copyright © 2010-2015 Progress Software Corporation
+ Copyright © 2010-2015,2026 Progress Software Corporation
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -73,18 +73,12 @@ namespace Telerik.JustMock.Tests
 
 #if !(COREFX && LITE_EDITION)
         [TestMethod, TestCategory("Lite"), TestCategory("Constructor")]
-#if SILVERLIGHT
-        [Ignore, Description("SL instance constructor mocking not implemented")]
-#endif
         public void ShouldSkipBaseConstructorWhenMocked()
         {
             Assert.NotNull(Mock.Create<Foo>());
         }
 
         [TestMethod, TestCategory("Lite"), TestCategory("Constructor")]
-#if SILVERLIGHT
-        [Ignore, Description("SL instance constructor mocking not implemented")]
-#endif
         public void ShouldSkipBaseConstructorOfAbstractClassWhenMocked()
         {
             Assert.NotNull(Mock.Create<AbstractFoo>());

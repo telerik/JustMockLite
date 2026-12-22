@@ -1,6 +1,6 @@
 /*
  JustMock Lite
- Copyright © 2010-2015 Progress Software Corporation
+ Copyright © 2010-2015,2026 Progress Software Corporation
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -150,7 +150,6 @@ namespace Telerik.JustMock.Tests
             Mock.Assert(() => foo.Bar.Do(ping));
         }
 
-#if !SILVERLIGHT
 
         [TestMethod, TestCategory("Lite"), TestCategory("Recursive")]
         public void ShouldNotAutoCreateNestedInstanceWhenSetExplictly()
@@ -164,7 +163,6 @@ namespace Telerik.JustMock.Tests
             Assert.Equal(10, foo.Bar.Echo());
         }
 
-#endif
 
         [TestMethod, TestCategory("Lite"), TestCategory("Recursive")]
         public void ShouldMockIEnumerableImplementer()
