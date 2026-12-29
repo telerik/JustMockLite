@@ -156,7 +156,7 @@ namespace Telerik.JustMock.Core.Context
         private static PluginLoadHelper pluginLoadHelper;
 #if NETCORE
         private const string NET_CORE_DESC_PATTERN = @".NET(\sCore)?\s(\d+(\.)?)+";
-        private const string NET_CORE_SUBDIR = "netcoreapp3.1";
+        private const string NET_CORE_SUBDIR = "netstandard2.1";
 #endif
 #endif
 
@@ -186,7 +186,8 @@ namespace Telerik.JustMock.Core.Context
                         if (Regex.IsMatch(RuntimeInformation.FrameworkDescription, NET_CORE_DESC_PATTERN))
                         {
                             // append .NET Core suffix if necessary
-                            if (string.Compare(Path.GetDirectoryName(debugWindowAssemblyDirectoryEnv), NET_CORE_SUBDIR, StringComparison.InvariantCultureIgnoreCase) != 0)
+                            var directoryName = Path.GetFileName(debugWindowAssemblyDirectoryEnv.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+                            if (!string.Equals(directoryName, NET_CORE_SUBDIR, StringComparison.OrdinalIgnoreCase))
                             {
                                 debugWindowAssemblyDirectoryEnv = Path.Combine(debugWindowAssemblyDirectoryEnv, NET_CORE_SUBDIR);
                             }
