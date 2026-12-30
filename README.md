@@ -53,6 +53,8 @@ Source code obtained from the Progress Telerik JustMock Lite GitHub repository i
 
 ### Examples
 
+Open the C# or VB example solution ending in `VS2026.sln` with Visual Studio 2026 (18.x or later). These solutions target .NET 10 and .NET Framework 4.7.2; the Visual Studio 2019 example solutions are unchanged.
+
 ```csharp
 [TestMethod]
 public void TestBookService()
